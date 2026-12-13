@@ -1,15 +1,11 @@
 import { useLocalSearchParams } from 'expo-router';
 
-import { ScreenContainer } from '@/components/ScreenContainer';
-import { StateView } from '@/components/StateView';
+import { BookDetailsScreen } from '@/features/books/screens/BookDetailsScreen';
 import type { BookDetailsParams } from '@/navigation/routes';
 
 export default function BookDetailsRoute() {
   const { id } = useLocalSearchParams<BookDetailsParams>();
+  const normalizedId = Array.isArray(id) ? id[0] : id ?? '';
 
-  return (
-    <ScreenContainer>
-      <StateView variant="loading" title={`Loading book ${id ?? ''}...`} />
-    </ScreenContainer>
-  );
+  return <BookDetailsScreen bookId={normalizedId} />;
 }

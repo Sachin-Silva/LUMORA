@@ -1,10 +1,5 @@
-import { StateView } from '@/components/StateView';
-import { ScreenContainer } from '@/components/ScreenContainer';
+import { FavouritesScreen } from '@/features/favourites/screens/FavouritesScreen';
 
 export default function FavouritesRoute() {
-  return (
-    <ScreenContainer>
-      <StateView variant="empty" title="Your reading list" />
-    </ScreenContainer>
-  );
+  return <FavouritesScreen />;
 }
