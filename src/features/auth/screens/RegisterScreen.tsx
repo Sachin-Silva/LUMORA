@@ -21,7 +21,6 @@ import { Button } from '@/components/Button';
 import { FadeInView } from '@/components/FadeInView';
 import { Input } from '@/components/Input';
 import { LumoraHeroArt } from '@/components/LumoraHeroArt';
-import { LumoraLogo } from '@/components/LumoraLogo';
 import { useAppDispatch } from '@/store/hooks';
 import { setPersistedThemeMode } from '@/theme/theme.slice';
 import { useAppTheme } from '@/theme/useAppTheme';
@@ -194,47 +193,29 @@ export function RegisterScreen() {
         edges={isDesktop ? [] : ['top', 'bottom']}
         style={[styles.inner, { paddingHorizontal: theme.spacing.lg }]}
       >
-        {/* Top Bar: Back + Brand + Light/Dark Switch */}
+        {/* Top Bar: Back + Light/Dark Switch */}
         <View style={styles.topRow}>
-          <View style={styles.leftTopGroup}>
-            <Pressable
-              onPress={() => router.back()}
-              onHoverIn={() => setBackHovered(true)}
-              onHoverOut={() => setBackHovered(false)}
-              accessibilityRole="button"
-              accessibilityLabel="Back to login"
-              style={[
-                styles.iconActionBtn,
-                theme.shadows.subtle,
-                {
-                  backgroundColor: backHovered
-                    ? theme.colors.primarySoft
-                    : theme.colors.surface,
-                  borderColor: backHovered
-                    ? theme.colors.primary
-                    : theme.colors.border,
-                },
-              ]}
-            >
-              <Feather name="arrow-left" size={18} color={theme.colors.text} />
-            </Pressable>
-
-            <View style={styles.brandChip}>
-              <LumoraLogo size={24} variant={theme.isDark ? 'white' : 'brand'} />
-              <Text
-                style={[
-                  theme.typography.captionBold,
-                  {
-                    color: theme.colors.text,
-                    letterSpacing: 1.4,
-                    marginLeft: 7,
-                  },
-                ]}
-              >
-                LUMORA
-              </Text>
-            </View>
-          </View>
+          <Pressable
+            onPress={() => router.back()}
+            onHoverIn={() => setBackHovered(true)}
+            onHoverOut={() => setBackHovered(false)}
+            accessibilityRole="button"
+            accessibilityLabel="Back to login"
+            style={[
+              styles.iconActionBtn,
+              theme.shadows.subtle,
+              {
+                backgroundColor: backHovered
+                  ? theme.colors.primarySoft
+                  : theme.colors.surface,
+                borderColor: backHovered
+                  ? theme.colors.primary
+                  : theme.colors.border,
+              },
+            ]}
+          >
+            <Feather name="arrow-left" size={18} color={theme.colors.text} />
+          </Pressable>
 
           <Pressable
             onPress={handleToggleTheme}
@@ -553,15 +534,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-  },
-  leftTopGroup: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  brandChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
   },
   iconActionBtn: {
     width: 44,
