@@ -1,8 +1,8 @@
 import Feather from '@expo/vector-icons/Feather';
-import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
   FlatList,
   Pressable,
   RefreshControl,
@@ -13,25 +13,36 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import Svg, { Path } from 'react-native-svg';
 
-import { StateView } from '@/components/StateView';
+import { FadeInView } from '@/components/FadeInView';
 import { LumoraLogo } from '@/components/LumoraLogo';
+import { StateView } from '@/components/StateView';
 import { toggleFavourite } from '@/features/favourites/favourites.slice';
 import type { BookSummary } from '@/features/favourites/favourites.types';
 import { navigateToBookDetails } from '@/navigation/routes';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { setPersistedThemeMode } from '@/theme/theme.slice';
 import { useAppTheme } from '@/theme/useAppTheme';
 import { useGetBooksBySubjectQuery, useSearchBooksQuery } from '../books.api';
 import { BOOK_CATEGORIES, type BookCategory } from '../books.types';
 import { BookCard } from '../components/BookCard';
 import { BookSkeletonList } from '../components/BookSkeleton';
 import { CategoryChips } from '../components/CategoryChips';
+import { FeaturedBookBanner } from '../components/FeaturedBookBanner';
+
+function getTimeOfDayGreeting(): string {
+  const hour = new Date().getHours();
+  if (hour < 12) return 'Good morning';
+  if (hour < 18) return 'Good afternoon';
+  return 'Good evening';
+}
 
 export function HomeScreen() {
   const theme = useAppTheme();
   const { width } = useWindowDimensions();
-  const numColumns = width >= 720 ? 2 : 1;
-  const isWide = width > 1040;
+  const numColumns = width >= 760 ? 2 : 1;
+  const isWide = width > 1060;
   const dispatch = useAppDispatch();
   const user = useAppSelector((state) => state.auth.user);
   const favouriteItems = useAppSelector((state) => state.favourites.items);
@@ -42,16 +53,20 @@ export function HomeScreen() {
   );
   const [searchInput, setSearchInput] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
+  const [searchFocused, setSearchFocused] = useState(false);
+  const [themeHovered, setThemeHovered] = useState(false);
 
   useEffect(() => {
     const trimmed = searchInput.trim();
     const timer = setTimeout(() => {
       setDebouncedQuery(trimmed);
-    }, 400);
+    }, 380);
     return () => clearTimeout(timer);
   }, [searchInput]);
 
   const isSearching = debouncedQuery.length >= 2;
+  const isDebouncing =
+    searchInput.trim().length >= 2 && searchInput.trim() !== debouncedQuery;
 
   const subjectQuery = useGetBooksBySubjectQuery(
     { subjectKey: selectedCategory.subjectKey, label: selectedCategory.label },
@@ -63,10 +78,21 @@ export function HomeScreen() {
   });
 
   const activeQuery = isSearching ? searchQuery : subjectQuery;
-  const books: BookSummary[] = activeQuery.data ?? [];
+  const allBooks: BookSummary[] = useMemo(
+    () => activeQuery.data ?? [],
+    [activeQuery.data]
+  );
+
+  // Hick's Law Spotlight: surface #1 pick in browse mode, list the rest cleanly below
+  const featuredBook = !isSearching && allBooks.length > 0 ? allBooks[0] : null;
+  const listBooks = useMemo(
+    () => (featuredBook ? allBooks.slice(1) : allBooks),
+    [allBooks, featuredBook]
+  );
+
   const isInitialLoading =
-    activeQuery.isLoading || (activeQuery.isFetching && books.length === 0);
-  const isRefreshing = activeQuery.isFetching && books.length > 0;
+    activeQuery.isLoading || (activeQuery.isFetching && allBooks.length === 0);
+  const isRefreshing = activeQuery.isFetching && allBooks.length > 0;
   const hasError = activeQuery.isError;
 
   const handleToggleFavourite = (book: BookSummary) => {
@@ -78,6 +104,10 @@ export function HomeScreen() {
     setDebouncedQuery('');
   };
 
+  const handleToggleTheme = () => {
+    void dispatch(setPersistedThemeMode(theme.isDark ? 'light' : 'dark'));
+  };
+
   const displayName = user
     ? `${user.firstName} ${user.lastName}`.trim() || user.username
     : 'Reader';
@@ -86,31 +116,158 @@ export function HomeScreen() {
       user.username.slice(0, 2).toUpperCase()
     : 'LR';
 
+  const greeting = getTimeOfDayGreeting();
+
+  const listHeader = (
+    <View style={{ gap: theme.spacing.md, marginBottom: theme.spacing.sm }}>
+      {/* Spotlight Hero Pick (only when browsing categories) */}
+      {featuredBook ? (
+        <FadeInView delay={40}>
+          <FeaturedBookBanner
+            book={featuredBook}
+            isFavourite={Boolean(favouriteItems[featuredBook.id])}
+            onPress={() => navigateToBookDetails(featuredBook.id)}
+            onToggleFavourite={() => handleToggleFavourite(featuredBook)}
+          />
+        </FadeInView>
+      ) : null}
+
+      {/* Nielsen #1 Visibility of System Status: clear section title + live count */}
+      <View style={styles.sectionHeaderRow}>
+        <View style={styles.sectionTitleGroup}>
+          <Feather
+            name={isSearching ? 'search' : 'book-open'}
+            size={16}
+            color={theme.colors.primary}
+          />
+          <Text
+            style={[
+              theme.typography.heading,
+              { color: theme.colors.text, marginLeft: 8 },
+            ]}
+          >
+            {isSearching
+              ? `Results for "${debouncedQuery}"`
+              : `Popular in ${selectedCategory.label}`}
+          </Text>
+        </View>
+
+        <View
+          style={[
+            styles.countBadge,
+            { backgroundColor: theme.colors.primarySoft },
+          ]}
+        >
+          <Text style={[theme.typography.micro, { color: theme.colors.primary }]}>
+            {allBooks.length} {allBooks.length === 1 ? 'book' : 'books'}
+          </Text>
+        </View>
+      </View>
+    </View>
+  );
+
   return (
     <View style={[styles.screen, { backgroundColor: theme.colors.background }]}>
-      <LinearGradient
-        colors={theme.colors.gradientHero}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={styles.heroHeader}
-      >
-        <View style={[styles.orb, styles.orbRight]} />
-        <View style={[styles.orb, styles.orbLeft]} />
+      {/* Sculpted Sky-Blue Top Wave Backdrop matching Login/Sign Up */}
+      <View style={styles.topBackdropWrap} pointerEvents="none">
+        <Svg width="100%" height="210" viewBox="0 0 420 210" preserveAspectRatio="none">
+          <Path
+            d="M0 0 H420 V138 C340 184, 240 124, 152 162 C88 188, 36 172, 0 150 Z"
+            fill={theme.isDark ? '#102242' : '#DCEEFF'}
+          />
+          <Path
+            d="M170 0 H420 V98 C355 132, 280 98, 214 118 C184 126, 170 94, 170 0 Z"
+            fill={theme.isDark ? 'rgba(56, 189, 248, 0.14)' : 'rgba(56, 189, 248, 0.22)'}
+          />
+        </Svg>
+      </View>
 
-        <SafeAreaView
-          edges={['top']}
-          style={[styles.heroContent, isWide && styles.centeredContainer]}
-        >
-          <View style={styles.headerTopRow}>
-            <View style={styles.greetingBlock}>
-              <View style={styles.brandRow}>
-                <LumoraLogo size={20} variant="white" />
-                <Text style={styles.brandTag}>LUMORA LIBRARY</Text>
-              </View>
-              <Text numberOfLines={1} style={[theme.typography.title, styles.heroTitle]}>
-                Hello, {displayName}
+      <SafeAreaView
+        edges={['top']}
+        style={[styles.topSafe, isWide && styles.centeredContainer]}
+      >
+        {/* Clean Editorial Top Row: Brand + Time-Aware Greeting + Theme & Profile Controls */}
+        <View style={[styles.headerRow, { paddingHorizontal: theme.spacing.md }]}>
+          <View style={styles.greetingCol}>
+            <View style={styles.brandRow}>
+              <LumoraLogo size={20} variant={theme.isDark ? 'white' : 'brand'} />
+              <Text
+                style={[
+                  theme.typography.micro,
+                  {
+                    color: theme.colors.primary,
+                    letterSpacing: 1.2,
+                    marginLeft: 6,
+                  },
+                ]}
+              >
+                {greeting.toUpperCase()}
               </Text>
             </View>
+            <Text
+              numberOfLines={1}
+              style={[
+                theme.typography.title,
+                { color: theme.colors.text, marginTop: 2 },
+              ]}
+            >
+              {displayName}
+            </Text>
+          </View>
+
+          <View style={styles.headerActions}>
+            {/* Fitts's Law: 48dp touch targets for Saved shortcut, Theme toggle, and Profile */}
+            <Pressable
+              onPress={() => router.push('/(tabs)/favourites')}
+              accessibilityRole="button"
+              accessibilityLabel={`Open Reading List, ${favouriteCount} saved books`}
+              style={[
+                styles.savedPillBtn,
+                theme.shadows.subtle,
+                {
+                  backgroundColor: theme.colors.surface,
+                  borderColor: theme.colors.border,
+                },
+              ]}
+            >
+              <Feather name="bookmark" size={16} color={theme.colors.primary} />
+              <Text
+                style={[
+                  theme.typography.captionBold,
+                  { color: theme.colors.text, marginLeft: 5 },
+                ]}
+              >
+                {favouriteCount}
+              </Text>
+            </Pressable>
+
+            <Pressable
+              onPress={handleToggleTheme}
+              onHoverIn={() => setThemeHovered(true)}
+              onHoverOut={() => setThemeHovered(false)}
+              accessibilityRole="button"
+              accessibilityLabel={
+                theme.isDark ? 'Switch to light mode' : 'Switch to dark mode'
+              }
+              style={[
+                styles.circleActionBtn,
+                theme.shadows.subtle,
+                {
+                  backgroundColor: themeHovered
+                    ? theme.colors.primarySoft
+                    : theme.colors.surface,
+                  borderColor: themeHovered
+                    ? theme.colors.primary
+                    : theme.colors.border,
+                },
+              ]}
+            >
+              <Feather
+                name={theme.isDark ? 'sun' : 'moon'}
+                size={18}
+                color={theme.colors.primary}
+              />
+            </Pressable>
 
             <Pressable
               onPress={() => router.push('/(tabs)/profile')}
@@ -118,9 +275,9 @@ export function HomeScreen() {
               accessibilityLabel="Open profile"
               style={[
                 styles.avatarBtn,
+                theme.shadows.subtle,
                 {
-                  backgroundColor: theme.colors.glassBg,
-                  borderColor: theme.colors.glassBorder,
+                  backgroundColor: theme.colors.primary,
                 },
               ]}
             >
@@ -129,99 +286,76 @@ export function HomeScreen() {
               </Text>
             </Pressable>
           </View>
+        </View>
 
-          <View style={styles.quickStatsRow}>
-            <Pressable
-              onPress={() => router.push('/(tabs)/favourites')}
-              style={[
-                styles.glassStatChip,
-                {
-                  backgroundColor: theme.colors.glassBg,
-                  borderColor: theme.colors.glassBorder,
-                },
-              ]}
-            >
-              <Feather name="bookmark" size={13} color="#FFFFFF" />
-              <Text style={styles.glassStatText}>
-                {favouriteCount} {favouriteCount === 1 ? 'book' : 'books'} saved
-              </Text>
-            </Pressable>
-            <View
-              style={[
-                styles.glassStatChip,
-                {
-                  backgroundColor: theme.colors.glassBg,
-                  borderColor: theme.colors.glassBorder,
-                },
-              ]}
-            >
-              <Feather name="globe" size={13} color="#FFFFFF" />
-              <Text style={styles.glassStatText}>Open Library Live</Text>
-            </View>
-          </View>
-        </SafeAreaView>
-      </LinearGradient>
-
-      {/* Overlapping floating Search Bar */}
-      <View
-        style={[
-          styles.searchFloatingWrap,
-          isWide && styles.centeredContainer,
-          { paddingHorizontal: theme.spacing.md },
-        ]}
-      >
+        {/* Elevated Search Bar (Fitts's Law: generous 54dp height + clear focus glow) */}
         <View
-          style={[
-            styles.searchBox,
-            theme.shadows.card,
-            {
-              backgroundColor: theme.colors.surface,
-              borderColor: theme.colors.border,
-              borderRadius: theme.radii.lg,
-              minHeight: 54,
-              paddingHorizontal: theme.spacing.sm + 2,
-            },
-          ]}
+          style={{
+            paddingHorizontal: theme.spacing.md,
+            marginTop: theme.spacing.sm,
+            marginBottom: theme.spacing.xs,
+          }}
         >
           <View
             style={[
-              styles.searchIconBadge,
-              { backgroundColor: theme.colors.primarySoft },
+              styles.searchBox,
+              searchFocused ? theme.shadows.glow : theme.shadows.card,
+              {
+                backgroundColor: theme.colors.surface,
+                borderColor: searchFocused
+                  ? theme.colors.primary
+                  : theme.colors.border,
+                borderRadius: theme.radii.lg,
+                minHeight: 54,
+                paddingHorizontal: theme.spacing.sm + 2,
+              },
             ]}
           >
-            <Feather name="search" size={17} color={theme.colors.primary} />
-          </View>
-          <TextInput
-            value={searchInput}
-            onChangeText={setSearchInput}
-            placeholder="Search books, titles, or authors..."
-            placeholderTextColor={theme.colors.textMuted}
-            returnKeyType="search"
-            autoCorrect={false}
-            style={[
-              theme.typography.body,
-              styles.searchInput,
-              { color: theme.colors.text },
-            ]}
-            testID="home-search-input"
-          />
-          {searchInput.length > 0 ? (
-            <Pressable
-              onPress={handleClearSearch}
-              accessibilityRole="button"
-              accessibilityLabel="Clear search"
-              style={styles.clearBtn}
-              hitSlop={8}
+            <View
+              style={[
+                styles.searchIconBadge,
+                { backgroundColor: theme.colors.primarySoft },
+              ]}
             >
-              <Feather name="x-circle" size={18} color={theme.colors.textMuted} />
-            </Pressable>
-          ) : null}
+              {isDebouncing || (isSearching && activeQuery.isFetching) ? (
+                <ActivityIndicator size="small" color={theme.colors.primary} />
+              ) : (
+                <Feather name="search" size={17} color={theme.colors.primary} />
+              )}
+            </View>
+            <TextInput
+              value={searchInput}
+              onChangeText={setSearchInput}
+              onFocus={() => setSearchFocused(true)}
+              onBlur={() => setSearchFocused(false)}
+              placeholder="Search titles, authors, or topics..."
+              placeholderTextColor={theme.colors.textMuted}
+              returnKeyType="search"
+              autoCorrect={false}
+              style={[
+                theme.typography.body,
+                styles.searchInput,
+                { color: theme.colors.text },
+              ]}
+              testID="home-search-input"
+            />
+            {searchInput.length > 0 ? (
+              <Pressable
+                onPress={handleClearSearch}
+                accessibilityRole="button"
+                accessibilityLabel="Clear search"
+                style={styles.clearBtn}
+                hitSlop={8}
+              >
+                <Feather name="x-circle" size={18} color={theme.colors.textMuted} />
+              </Pressable>
+            ) : null}
+          </View>
         </View>
-      </View>
 
-      <View style={[styles.bodyFlex, isWide && styles.centeredContainer]}>
+        {/* Hick's Law: Focused genre pills when browsing; clean reset bar when searching */}
         {!isSearching ? (
-          <View style={{ marginBottom: theme.spacing.xs }}>
+          <View style={{ marginBottom: theme.spacing.xxs }}>
             <CategoryChips
               categories={BOOK_CATEGORIES}
               selectedId={selectedCategory.id}
@@ -231,28 +365,37 @@ export function HomeScreen() {
         ) : (
           <View
             style={[
-              styles.searchStatusRow,
-              {
-                paddingHorizontal: theme.spacing.md,
-                marginBottom: theme.spacing.xs,
-              },
+              styles.searchFilterBar,
+              { paddingHorizontal: theme.spacing.md },
             ]}
           >
-            <Text style={[theme.typography.captionBold, { color: theme.colors.textSecondary }]}>
-              Results for &ldquo;{debouncedQuery}&rdquo;
+            <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
+              Showing Open Library search matches
             </Text>
             <Pressable
               onPress={handleClearSearch}
-              style={styles.resetLink}
               accessibilityRole="button"
+              style={[
+                styles.clearPill,
+                { backgroundColor: theme.colors.primarySoft },
+              ]}
             >
-              <Text style={[theme.typography.captionBold, { color: theme.colors.primary }]}>
-                Reset
+              <Feather name="x" size={13} color={theme.colors.primary} />
+              <Text
+                style={[
+                  theme.typography.captionBold,
+                  { color: theme.colors.primary, marginLeft: 4 },
+                ]}
+              >
+                Clear
               </Text>
             </Pressable>
           </View>
         )}
+      </SafeAreaView>
 
+      {/* Main Content Feed */}
+      <View style={[styles.bodyFlex, isWide && styles.centeredContainer]}>
         {isInitialLoading ? (
           <BookSkeletonList />
         ) : hasError ? (
@@ -263,14 +406,14 @@ export function HomeScreen() {
             actionLabel="Retry"
             onAction={() => activeQuery.refetch()}
           />
-        ) : books.length === 0 ? (
+        ) : allBooks.length === 0 ? (
           <StateView
             variant="empty"
             icon="search"
             title={isSearching ? 'No matching books found' : 'No books available'}
             description={
               isSearching
-                ? `We couldn't find any books matching "${debouncedQuery}". Try another title or author.`
+                ? `We couldn't find any books matching "${debouncedQuery}". Try a different title or author.`
                 : 'Pull down or tap below to browse another shelf.'
             }
             actionLabel={isSearching ? 'Clear Search' : 'Refresh'}
@@ -281,11 +424,12 @@ export function HomeScreen() {
             key={`home-cols-${numColumns}`}
             numColumns={numColumns}
             columnWrapperStyle={numColumns > 1 ? { gap: theme.spacing.sm } : undefined}
-            data={books}
+            data={listBooks}
             keyExtractor={(item) => item.id}
+            ListHeaderComponent={listHeader}
             contentContainerStyle={{
               paddingHorizontal: theme.spacing.md,
-              paddingTop: theme.spacing.xxs,
+              paddingTop: theme.spacing.xs,
               paddingBottom: theme.spacing.xxl,
               gap: theme.spacing.sm,
             }}
@@ -323,100 +467,70 @@ export function HomeScreen() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
+    position: 'relative',
+  },
+  topBackdropWrap: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 210,
   },
   centeredContainer: {
-    maxWidth: 1040,
+    maxWidth: 1060,
     width: '100%',
     alignSelf: 'center',
   },
-  heroHeader: {
-    paddingBottom: 42,
-    borderBottomLeftRadius: 32,
-    borderBottomRightRadius: 32,
-    overflow: 'hidden',
-    position: 'relative',
+  topSafe: {
+    width: '100%',
+    paddingTop: 8,
   },
-  orb: {
-    position: 'absolute',
-    borderRadius: 999,
-    backgroundColor: 'rgba(255, 255, 255, 0.14)',
-  },
-  orbRight: {
-    width: 190,
-    height: 190,
-    top: -60,
-    right: -40,
-  },
-  orbLeft: {
-    width: 120,
-    height: 120,
-    bottom: -45,
-    left: -30,
-  },
-  heroContent: {
-    paddingHorizontal: 16,
-    paddingTop: 10,
-  },
-  headerTopRow: {
+  headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 12,
   },
-  greetingBlock: {
+  greetingCol: {
     flex: 1,
-    marginRight: 12,
   },
   brandRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    marginBottom: 4,
   },
-  brandTag: {
-    color: 'rgba(255, 255, 255, 0.88)',
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 1.2,
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
-  heroTitle: {
-    color: '#FFFFFF',
+  savedPillBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 46,
+    paddingHorizontal: 12,
+    borderRadius: 15,
+    borderWidth: 1,
   },
-  avatarBtn: {
-    width: 48,
-    height: 48,
-    borderRadius: 16,
-    borderWidth: 1.5,
+  circleActionBtn: {
+    width: 46,
+    height: 46,
+    borderRadius: 15,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  quickStatsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginTop: 14,
-  },
-  glassStatChip: {
-    flexDirection: 'row',
+  avatarBtn: {
+    width: 46,
+    height: 46,
+    borderRadius: 15,
     alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 999,
-    borderWidth: 1,
-  },
-  glassStatText: {
-    color: '#FFFFFF',
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  searchFloatingWrap: {
-    marginTop: -27,
-    marginBottom: 8,
+    justifyContent: 'center',
   },
   searchBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: 1,
+    borderWidth: 1.5,
   },
   searchIconBadge: {
     width: 34,
@@ -436,17 +550,37 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  bodyFlex: {
-    flex: 1,
-  },
-  searchStatusRow: {
+  searchFilterBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    paddingVertical: 4,
   },
-  resetLink: {
-    minHeight: 44,
-    justifyContent: 'center',
-    paddingHorizontal: 8,
+  clearPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    minHeight: 36,
+    borderRadius: 999,
+  },
+  sectionHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 4,
+  },
+  sectionTitleGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+    marginRight: 8,
+  },
+  countBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  bodyFlex: {
+    flex: 1,
   },
 });

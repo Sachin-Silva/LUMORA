@@ -1,4 +1,5 @@
 import Feather from '@expo/vector-icons/Feather';
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
@@ -32,33 +33,45 @@ export function BookCard({
   fullFlex = false,
 }: BookCardProps) {
   const theme = useAppTheme();
+  const [hovered, setHovered] = useState(false);
   const scale = useSharedValue(1);
+  const translateY = useSharedValue(0);
   const hasNoteText = Boolean(note?.text?.trim());
   const hasPhoto = Boolean(note?.photoUri);
 
   const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
+    transform: [{ scale: scale.value }, { translateY: translateY.value }],
   }));
 
   return (
     <Animated.View style={[animatedStyle, fullFlex && styles.flexCard]}>
       <Pressable
         onPress={onPress}
+        onHoverIn={() => {
+          setHovered(true);
+          scale.set(withSpring(1.01, { damping: 14, stiffness: 320 }));
+          translateY.set(withSpring(-3, { damping: 14, stiffness: 320 }));
+        }}
+        onHoverOut={() => {
+          setHovered(false);
+          scale.set(withSpring(1, { damping: 14, stiffness: 320 }));
+          translateY.set(withSpring(0, { damping: 14, stiffness: 320 }));
+        }}
         onPressIn={() => {
-          scale.set(withSpring(0.985, { damping: 14, stiffness: 360 }));
+          scale.set(withSpring(0.98, { damping: 14, stiffness: 380 }));
         }}
         onPressOut={() => {
-          scale.set(withSpring(1, { damping: 14, stiffness: 360 }));
+          scale.set(withSpring(hovered ? 1.01 : 1, { damping: 14, stiffness: 340 }));
         }}
         accessibilityRole="button"
         accessibilityLabel={`Open details for ${book.title} by ${book.author}`}
         testID={`book-card-${book.id}`}
         style={({ pressed }) => [
           styles.card,
-          theme.shadows.card,
+          hovered ? theme.shadows.glow : theme.shadows.card,
           {
             backgroundColor: theme.colors.surface,
-            borderColor: theme.colors.border,
+            borderColor: hovered ? theme.colors.primaryLight : theme.colors.border,
             borderRadius: theme.radii.lg,
             padding: theme.spacing.sm + 2,
             opacity: pressed ? 0.96 : 1,
@@ -66,7 +79,7 @@ export function BookCard({
         ]}
       >
         <View style={[styles.coverShadow, theme.shadows.subtle]}>
-          <BookCover uri={book.coverUrl} title={book.title} width={80} height={118} />
+          <BookCover uri={book.coverUrl} title={book.title} width={78} height={116} />
         </View>
 
         <View style={[styles.meta, { marginLeft: theme.spacing.sm + 2 }]}>
@@ -74,7 +87,12 @@ export function BookCard({
             <View style={styles.titleBlock}>
               <Text
                 numberOfLines={2}
-                style={[theme.typography.subheading, { color: theme.colors.text }]}
+                style={[
+                  theme.typography.subheading,
+                  {
+                    color: hovered ? theme.colors.primary : theme.colors.text,
+                  },
+                ]}
               >
                 {book.title}
               </Text>
@@ -102,48 +120,56 @@ export function BookCard({
             />
           </View>
 
-          <View style={[styles.badgeRow, { marginTop: theme.spacing.sm }]}>
-            {book.firstPublishYear ? (
-              <View
-                style={[
-                  styles.chip,
-                  {
-                    backgroundColor: theme.colors.surfaceElevated,
-                    borderRadius: theme.radii.pill,
-                  },
-                ]}
-              >
-                <Feather name="calendar" size={11} color={theme.colors.accent} />
-                <Text
+          <View style={[styles.bottomMetaRow, { marginTop: theme.spacing.sm }]}>
+            <View style={styles.badgeRow}>
+              {book.firstPublishYear ? (
+                <View
                   style={[
-                    theme.typography.micro,
-                    { color: theme.colors.textSecondary, marginLeft: 4 },
+                    styles.chip,
+                    {
+                      backgroundColor: theme.colors.surfaceElevated,
+                      borderRadius: theme.radii.pill,
+                    },
                   ]}
                 >
-                  {book.firstPublishYear}
-                </Text>
-              </View>
-            ) : null}
+                  <Feather name="calendar" size={11} color={theme.colors.accent} />
+                  <Text
+                    style={[
+                      theme.typography.micro,
+                      { color: theme.colors.textSecondary, marginLeft: 4 },
+                    ]}
+                  >
+                    {book.firstPublishYear}
+                  </Text>
+                </View>
+              ) : null}
 
-            {book.subject ? (
-              <View
-                style={[
-                  styles.chip,
-                  {
-                    backgroundColor: theme.colors.primarySoft,
-                    borderRadius: theme.radii.pill,
-                    maxWidth: 150,
-                  },
-                ]}
-              >
-                <Text
-                  numberOfLines={1}
-                  style={[theme.typography.micro, { color: theme.colors.primary }]}
+              {book.subject ? (
+                <View
+                  style={[
+                    styles.chip,
+                    {
+                      backgroundColor: theme.colors.primarySoft,
+                      borderRadius: theme.radii.pill,
+                      maxWidth: 136,
+                    },
+                  ]}
                 >
-                  {book.subject}
-                </Text>
-              </View>
-            ) : null}
+                  <Text
+                    numberOfLines={1}
+                    style={[theme.typography.micro, { color: theme.colors.primary }]}
+                  >
+                    {book.subject}
+                  </Text>
+                </View>
+              ) : null}
+            </View>
+
+            <Feather
+              name="chevron-right"
+              size={16}
+              color={hovered ? theme.colors.primary : theme.colors.textMuted}
+            />
           </View>
 
           {hasNoteText || hasPhoto ? (
@@ -188,7 +214,7 @@ const styles = StyleSheet.create({
   },
   card: {
     flexDirection: 'row',
-    borderWidth: 1,
+    borderWidth: 1.5,
     alignItems: 'flex-start',
   },
   coverShadow: {
@@ -207,10 +233,17 @@ const styles = StyleSheet.create({
   titleBlock: {
     flex: 1,
   },
+  bottomMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
   badgeRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 6,
+    flex: 1,
   },
   chip: {
     flexDirection: 'row',
