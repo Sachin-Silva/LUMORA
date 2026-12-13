@@ -13,9 +13,10 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import Animated, {
+  Easing,
   useAnimatedStyle,
   useSharedValue,
-  withSpring,
+  withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
@@ -46,6 +47,8 @@ const editProfileSchema = z.object({
 
 type EditProfileValues = z.infer<typeof editProfileSchema>;
 
+const CARD_EASE = { duration: 150, easing: Easing.out(Easing.quad) };
+
 function FloatingStatCard({
   icon,
   label,
@@ -75,17 +78,17 @@ function FloatingStatCard({
         onPress={onPress}
         onHoverIn={() => {
           setHovered(true);
-          translateY.set(withSpring(-3, { damping: 14, stiffness: 320 }));
+          translateY.set(withTiming(-1.5, CARD_EASE));
         }}
         onHoverOut={() => {
           setHovered(false);
-          translateY.set(withSpring(0, { damping: 14, stiffness: 320 }));
+          translateY.set(withTiming(0, CARD_EASE));
         }}
         accessibilityRole="button"
         accessibilityLabel={`${value} ${label}`}
         style={[
           styles.statCard,
-          hovered ? theme.shadows.glow : theme.shadows.card,
+          theme.shadows.card,
           {
             backgroundColor: theme.colors.surface,
             borderColor: hovered ? theme.colors.primaryLight : theme.colors.border,
@@ -137,10 +140,9 @@ function BentoShortcutCard({
   const theme = useAppTheme();
   const [hovered, setHovered] = useState(false);
   const scale = useSharedValue(1);
-  const translateY = useSharedValue(0);
 
   const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }, { translateY: translateY.value }],
+    transform: [{ scale: scale.value }],
   }));
 
   return (
@@ -149,25 +151,21 @@ function BentoShortcutCard({
         onPress={onPress}
         onHoverIn={() => {
           setHovered(true);
-          scale.set(withSpring(1.015, { damping: 14, stiffness: 320 }));
-          translateY.set(withSpring(-3, { damping: 14, stiffness: 320 }));
         }}
         onHoverOut={() => {
           setHovered(false);
-          scale.set(withSpring(1, { damping: 14, stiffness: 320 }));
-          translateY.set(withSpring(0, { damping: 14, stiffness: 320 }));
         }}
         onPressIn={() => {
-          scale.set(withSpring(0.97, { damping: 14, stiffness: 380 }));
+          scale.set(withTiming(0.985, { duration: 110, easing: Easing.out(Easing.quad) }));
         }}
         onPressOut={() => {
-          scale.set(withSpring(hovered ? 1.015 : 1, { damping: 14, stiffness: 340 }));
+          scale.set(withTiming(1, CARD_EASE));
         }}
         accessibilityRole="button"
         accessibilityLabel={title}
         style={[
           styles.bentoCard,
-          hovered ? theme.shadows.glow : theme.shadows.card,
+          theme.shadows.card,
           {
             backgroundColor: theme.colors.surface,
             borderColor: hovered ? theme.colors.primaryLight : theme.colors.border,

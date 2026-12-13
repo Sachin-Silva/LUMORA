@@ -3,14 +3,16 @@ import { Tabs } from 'expo-router';
 import { useEffect } from 'react';
 import { Platform, StyleSheet } from 'react-native';
 import Animated, {
+  Easing,
   useAnimatedStyle,
   useSharedValue,
-  withSequence,
-  withSpring,
+  withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAppTheme } from '@/theme/useAppTheme';
+
+const TAB_EASE = { duration: 190, easing: Easing.out(Easing.cubic) };
 
 function TabIconBadge({
   name,
@@ -28,18 +30,8 @@ function TabIconBadge({
   const translateY = useSharedValue(focused ? -1 : 0);
 
   useEffect(() => {
-    if (focused) {
-      scale.set(
-        withSequence(
-          withSpring(1.12, { damping: 10, stiffness: 320 }),
-          withSpring(1, { damping: 14, stiffness: 280 })
-        )
-      );
-      translateY.set(withSpring(-1.5, { damping: 14, stiffness: 300 }));
-    } else {
-      scale.set(withSpring(0.94, { damping: 14, stiffness: 280 }));
-      translateY.set(withSpring(0, { damping: 14, stiffness: 280 }));
-    }
+    scale.set(withTiming(focused ? 1 : 0.94, TAB_EASE));
+    translateY.set(withTiming(focused ? -1 : 0, TAB_EASE));
   }, [focused, scale, translateY]);
 
   const animatedStyle = useAnimatedStyle(() => ({
