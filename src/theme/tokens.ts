@@ -9,12 +9,14 @@ export interface ThemeColors {
   textSecondary: string;
   textMuted: string;
   primary: string;
+  primaryHover: string;
   primaryLight: string;
   primaryText: string;
   primarySoft: string;
   accent: string;
   accentSoft: string;
   border: string;
+  borderStrong: string;
   danger: string;
   dangerSoft: string;
   success: string;
@@ -24,73 +26,62 @@ export interface ThemeColors {
   heart: string;
   skeleton: string;
   overlay: string;
-  gradientHero: readonly [string, string, string];
-  gradientButton: readonly [string, string];
-  gradientSoft: readonly [string, string];
-  glassBorder: string;
-  glassBg: string;
 }
 
 export const lightColors: ThemeColors = {
-  background: '#F3F8FF',
+  background: '#F7F9FC',
   surface: '#FFFFFF',
-  surfaceElevated: '#EAF3FF',
-  surfaceMuted: '#DCEBFF',
+  surfaceElevated: '#F1F5FA',
+  surfaceMuted: '#E6EDF6',
   text: '#0F172A',
-  textSecondary: '#475569',
-  textMuted: '#94A3B8',
-  primary: '#2563EB',
-  primaryLight: '#38BDF8',
+  textSecondary: '#526074',
+  textMuted: '#8B98AA',
+  primary: '#1D63ED',
+  primaryHover: '#1754CC',
+  primaryLight: '#60A5FA',
   primaryText: '#FFFFFF',
-  primarySoft: '#E0F2FE',
-  accent: '#0284C7',
-  accentSoft: '#E0F2FE',
-  border: '#DCEAFE',
-  danger: '#E11D48',
-  dangerSoft: '#FFF1F2',
-  success: '#059669',
-  successSoft: '#ECFDF5',
-  warning: '#D97706',
+  primarySoft: '#EEF4FF',
+  accent: '#0E7490',
+  accentSoft: '#ECFEFF',
+  border: '#E5ECF4',
+  borderStrong: '#CFD9E6',
+  danger: '#DC2626',
+  dangerSoft: '#FEF2F2',
+  success: '#15803D',
+  successSoft: '#F0FDF4',
+  warning: '#B45309',
   warningSoft: '#FFFBEB',
-  heart: '#F43F5E',
-  skeleton: '#DBEAFE',
+  heart: '#E11D48',
+  skeleton: '#E6EDF6',
   overlay: 'rgba(15, 23, 42, 0.45)',
-  gradientHero: ['#38BDF8', '#2563EB', '#1D4ED8'],
-  gradientButton: ['#0EA5E9', '#2563EB'],
-  gradientSoft: ['#E0F2FE', '#F3F8FF'],
-  glassBorder: 'rgba(255, 255, 255, 0.45)',
-  glassBg: 'rgba(255, 255, 255, 0.18)',
 };
 
 export const darkColors: ThemeColors = {
-  background: '#070D19',
-  surface: '#0F172A',
-  surfaceElevated: '#16233D',
-  surfaceMuted: '#1E293B',
-  text: '#F8FAFC',
-  textSecondary: '#94A3B8',
+  background: '#0B0F17',
+  surface: '#121824',
+  surfaceElevated: '#1A2233',
+  surfaceMuted: '#222C40',
+  text: '#F3F6FA',
+  textSecondary: '#9AA7BA',
   textMuted: '#64748B',
-  primary: '#38BDF8',
-  primaryLight: '#7DD3FC',
-  primaryText: '#070D19',
-  primarySoft: '#0C2A45',
-  accent: '#60A5FA',
-  accentSoft: '#13264A',
-  border: '#1E3354',
-  danger: '#FB7185',
-  dangerSoft: '#2E121B',
-  success: '#34D399',
-  successSoft: '#0D2B22',
+  primary: '#4C8DFF',
+  primaryHover: '#6BA1FF',
+  primaryLight: '#93C5FD',
+  primaryText: '#FFFFFF',
+  primarySoft: '#15233B',
+  accent: '#38BDF8',
+  accentSoft: '#102A3A',
+  border: '#202A3D',
+  borderStrong: '#303D56',
+  danger: '#F87171',
+  dangerSoft: '#2A1519',
+  success: '#4ADE80',
+  successSoft: '#11281B',
   warning: '#FBBF24',
-  warningSoft: '#2D220B',
+  warningSoft: '#2B210D',
   heart: '#FB7185',
-  skeleton: '#1A2A47',
-  overlay: 'rgba(2, 6, 23, 0.72)',
-  gradientHero: ['#0284C7', '#1E3A8A', '#0F172A'],
-  gradientButton: ['#38BDF8', '#2563EB'],
-  gradientSoft: ['#0F1D36', '#070D19'],
-  glassBorder: 'rgba(125, 211, 252, 0.22)',
-  glassBg: 'rgba(255, 255, 255, 0.09)',
+  skeleton: '#1D2638',
+  overlay: 'rgba(2, 6, 23, 0.7)',
 };
 
 export const spacing = {
@@ -105,36 +96,37 @@ export const spacing = {
 } as const;
 
 export const radii = {
-  sm: 10,
-  md: 14,
-  lg: 20,
-  xl: 28,
+  sm: 8,
+  md: 12,
+  lg: 16,
+  xl: 20,
   pill: 999,
 } as const;
 
 export const typography = {
   display: {
-    fontSize: 32,
-    lineHeight: 38,
-    fontWeight: '800' as const,
-    letterSpacing: -0.7,
+    fontSize: 28,
+    lineHeight: 34,
+    fontWeight: '700' as const,
+    letterSpacing: -0.5,
   },
   title: {
-    fontSize: 23,
-    lineHeight: 30,
+    fontSize: 22,
+    lineHeight: 28,
     fontWeight: '700' as const,
-    letterSpacing: -0.4,
+    letterSpacing: -0.35,
   },
   heading: {
-    fontSize: 18,
-    lineHeight: 24,
-    fontWeight: '700' as const,
+    fontSize: 17,
+    lineHeight: 23,
+    fontWeight: '600' as const,
     letterSpacing: -0.2,
   },
   subheading: {
-    fontSize: 16,
-    lineHeight: 22,
+    fontSize: 15,
+    lineHeight: 21,
     fontWeight: '600' as const,
+    letterSpacing: -0.1,
   },
   body: {
     fontSize: 15,
@@ -170,25 +162,18 @@ export const touchTarget = {
 
 export const shadows = {
   card: {
-    shadowColor: '#1D4ED8',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.08,
-    shadowRadius: 20,
-    elevation: 4,
-  },
-  glow: {
-    shadowColor: '#0EA5E9',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.28,
-    shadowRadius: 16,
-    elevation: 6,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+    elevation: 2,
   },
   subtle: {
-    shadowColor: '#1E3A8A',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.06,
-    shadowRadius: 10,
-    elevation: 2,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.03,
+    shadowRadius: 3,
+    elevation: 1,
   },
 } as const;
 

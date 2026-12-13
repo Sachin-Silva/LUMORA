@@ -13,10 +13,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Path } from 'react-native-svg';
 
-import { FadeInView } from '@/components/FadeInView';
-import { LumoraLogo } from '@/components/LumoraLogo';
 import { StateView } from '@/components/StateView';
 import { toggleFavourite } from '@/features/favourites/favourites.slice';
 import type { BookSummary } from '@/features/favourites/favourites.types';
@@ -43,7 +40,7 @@ export function HomeScreen() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const numColumns = width >= 760 ? 2 : 1;
-  const isWide = width > 1060;
+  const isWide = width > 1040;
   const dispatch = useAppDispatch();
   const user = useAppSelector((state) => state.auth.user);
   const favouriteItems = useAppSelector((state) => state.favourites.items);
@@ -54,7 +51,6 @@ export function HomeScreen() {
   const [searchInput, setSearchInput] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
-  const [themeHovered, setThemeHovered] = useState(false);
 
   useEffect(() => {
     const trimmed = searchInput.trim();
@@ -83,7 +79,6 @@ export function HomeScreen() {
     [activeQuery.data]
   );
 
-  // Hick's Law Spotlight: surface #1 pick in browse mode, list the rest cleanly below
   const featuredBook = !isSearching && allBooks.length > 0 ? allBooks[0] : null;
   const listBooks = useMemo(
     () => (featuredBook ? allBooks.slice(1) : allBooks),
@@ -114,100 +109,54 @@ export function HomeScreen() {
   const firstLetter = user
     ? (user.firstName?.trim()?.[0] || user.username.trim()?.[0] || 'L').toUpperCase()
     : 'L';
-
   const greeting = getTimeOfDayGreeting();
 
   const listHeader = (
-    <View style={{ gap: theme.spacing.md, marginBottom: theme.spacing.sm }}>
-      {/* Spotlight Hero Pick (only when browsing categories) */}
+    <View style={{ gap: 16, marginBottom: 12 }}>
       {featuredBook ? (
-        <FadeInView delay={40}>
-          <FeaturedBookBanner
-            book={featuredBook}
-            isFavourite={Boolean(favouriteItems[featuredBook.id])}
-            onPress={() => navigateToBookDetails(featuredBook.id)}
-            onToggleFavourite={() => handleToggleFavourite(featuredBook)}
-          />
-        </FadeInView>
+        <FeaturedBookBanner
+          book={featuredBook}
+          isFavourite={Boolean(favouriteItems[featuredBook.id])}
+          onPress={() => navigateToBookDetails(featuredBook.id)}
+          onToggleFavourite={() => handleToggleFavourite(featuredBook)}
+        />
       ) : null}
 
-      {/* Nielsen #1 Visibility of System Status: clear section title + live count */}
       <View style={styles.sectionHeaderRow}>
-        <View style={styles.sectionTitleGroup}>
-          <Feather
-            name={isSearching ? 'search' : 'book-open'}
-            size={16}
-            color={theme.colors.primary}
-          />
-          <Text
-            style={[
-              theme.typography.heading,
-              { color: theme.colors.text, marginLeft: 8 },
-            ]}
-          >
-            {isSearching
-              ? `Results for "${debouncedQuery}"`
-              : `Popular in ${selectedCategory.label}`}
-          </Text>
-        </View>
-
-        <View
-          style={[
-            styles.countBadge,
-            { backgroundColor: theme.colors.primarySoft },
-          ]}
-        >
-          <Text style={[theme.typography.micro, { color: theme.colors.primary }]}>
-            {allBooks.length} {allBooks.length === 1 ? 'book' : 'books'}
-          </Text>
-        </View>
+        <Text style={[theme.typography.heading, { color: theme.colors.text }]}>
+          {isSearching
+            ? `Results for "${debouncedQuery}"`
+            : selectedCategory.label}
+        </Text>
+        <Text style={[theme.typography.caption, { color: theme.colors.textMuted }]}>
+          {allBooks.length} {allBooks.length === 1 ? 'book' : 'books'}
+        </Text>
       </View>
     </View>
   );
 
   return (
     <View style={[styles.screen, { backgroundColor: theme.colors.background }]}>
-      {/* Subtle airy sky-blue top wave wash */}
-      <View style={styles.topBackdropWrap} pointerEvents="none">
-        <Svg width="100%" height="156" viewBox="0 0 420 156" preserveAspectRatio="none">
-          <Path
-            d="M0 0 H420 V106 C340 144, 240 94, 152 126 C88 148, 36 134, 0 116 Z"
-            fill={theme.isDark ? '#0E1C36' : '#E6F2FF'}
-          />
-        </Svg>
-      </View>
-
       <View
         style={[
-          styles.topSafe,
-          { paddingTop: Math.max(insets.top, 14) + 10 },
-          isWide && styles.centeredContainer,
+          styles.headerArea,
+          {
+            paddingTop: Math.max(insets.top, 14) + 8,
+            borderBottomColor: theme.colors.border,
+            backgroundColor: theme.colors.background,
+          },
+          isWide && styles.centered,
         ]}
       >
-        {/* Airy, uncluttered top header: Greeting + Name + Single Avatar */}
+        {/* Crisp Editorial Top Row */}
         <View style={[styles.headerRow, { paddingHorizontal: theme.spacing.md }]}>
           <View style={styles.greetingCol}>
-            <View style={styles.brandRow}>
-              <LumoraLogo size={18} variant={theme.isDark ? 'white' : 'brand'} />
-              <Text
-                style={[
-                  theme.typography.caption,
-                  {
-                    color: theme.colors.textSecondary,
-                    marginLeft: 6,
-                    fontWeight: '500',
-                  },
-                ]}
-              >
-                {greeting}
-              </Text>
-            </View>
+            <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
+              {greeting}
+            </Text>
             <Text
               numberOfLines={1}
-              style={[
-                theme.typography.title,
-                { color: theme.colors.text, marginTop: 2 },
-              ]}
+              style={[theme.typography.title, { color: theme.colors.text, marginTop: 1 }]}
             >
               {displayName}
             </Text>
@@ -216,29 +165,22 @@ export function HomeScreen() {
           <View style={styles.topRightActions}>
             <Pressable
               onPress={handleToggleTheme}
-              onHoverIn={() => setThemeHovered(true)}
-              onHoverOut={() => setThemeHovered(false)}
               accessibilityRole="button"
               accessibilityLabel={
                 theme.isDark ? 'Switch to light mode' : 'Switch to dark mode'
               }
               style={[
                 styles.themeBtn,
-                theme.shadows.subtle,
                 {
-                  backgroundColor: themeHovered
-                    ? theme.colors.primarySoft
-                    : theme.colors.surface,
-                  borderColor: themeHovered
-                    ? theme.colors.primary
-                    : theme.colors.border,
+                  backgroundColor: theme.colors.surface,
+                  borderColor: theme.colors.border,
                 },
               ]}
             >
               <Feather
                 name={theme.isDark ? 'sun' : 'moon'}
-                size={18}
-                color={theme.colors.primary}
+                size={17}
+                color={theme.colors.textSecondary}
               />
             </Pressable>
 
@@ -248,60 +190,47 @@ export function HomeScreen() {
               accessibilityLabel="Open profile"
               style={[
                 styles.avatarBtn,
-                theme.shadows.subtle,
-                {
-                  backgroundColor: theme.colors.primary,
-                },
+                { backgroundColor: theme.colors.primary },
               ]}
             >
-              <Text style={[theme.typography.subheading, { color: '#FFFFFF', fontWeight: '800' }]}>
+              <Text style={[theme.typography.subheading, { color: '#FFFFFF' }]}>
                 {firstLetter}
               </Text>
             </Pressable>
           </View>
         </View>
 
-        {/* Airy Elevated Search Bar */}
+        {/* Clean Minimal Search Bar */}
         <View
           style={{
             paddingHorizontal: theme.spacing.md,
-            marginTop: theme.spacing.md,
-            marginBottom: theme.spacing.sm,
+            marginTop: 14,
+            marginBottom: 10,
           }}
         >
           <View
             style={[
               styles.searchBox,
-              searchFocused ? theme.shadows.glow : theme.shadows.card,
               {
                 backgroundColor: theme.colors.surface,
                 borderColor: searchFocused
                   ? theme.colors.primary
                   : theme.colors.border,
-                borderRadius: theme.radii.lg,
-                minHeight: 54,
-                paddingHorizontal: theme.spacing.sm + 2,
+                borderRadius: theme.radii.md,
               },
             ]}
           >
-            <View
-              style={[
-                styles.searchIconBadge,
-                { backgroundColor: theme.colors.primarySoft },
-              ]}
-            >
-              {isDebouncing || (isSearching && activeQuery.isFetching) ? (
-                <ActivityIndicator size="small" color={theme.colors.primary} />
-              ) : (
-                <Feather name="search" size={17} color={theme.colors.primary} />
-              )}
-            </View>
+            {isDebouncing || (isSearching && activeQuery.isFetching) ? (
+              <ActivityIndicator size="small" color={theme.colors.primary} />
+            ) : (
+              <Feather name="search" size={17} color={theme.colors.textMuted} />
+            )}
             <TextInput
               value={searchInput}
               onChangeText={setSearchInput}
               onFocus={() => setSearchFocused(true)}
               onBlur={() => setSearchFocused(false)}
-              placeholder="Search titles, authors, or topics..."
+              placeholder="Search books or authors"
               placeholderTextColor={theme.colors.textMuted}
               returnKeyType="search"
               autoCorrect={false}
@@ -320,15 +249,14 @@ export function HomeScreen() {
                 style={styles.clearBtn}
                 hitSlop={8}
               >
-                <Feather name="x-circle" size={18} color={theme.colors.textMuted} />
+                <Feather name="x" size={17} color={theme.colors.textMuted} />
               </Pressable>
             ) : null}
           </View>
         </View>
 
-        {/* Hick's Law: Focused genre pills when browsing; clean reset bar when searching */}
         {!isSearching ? (
-          <View style={{ marginBottom: theme.spacing.xxs }}>
+          <View style={{ paddingBottom: 6 }}>
             <CategoryChips
               categories={BOOK_CATEGORIES}
               selectedId={selectedCategory.id}
@@ -336,30 +264,16 @@ export function HomeScreen() {
             />
           </View>
         ) : (
-          <View
-            style={[
-              styles.searchFilterBar,
-              { paddingHorizontal: theme.spacing.md },
-            ]}
-          >
+          <View style={[styles.searchFilterBar, { paddingHorizontal: theme.spacing.md }]}>
             <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
               Search results
             </Text>
             <Pressable
               onPress={handleClearSearch}
               accessibilityRole="button"
-              style={[
-                styles.clearPill,
-                { backgroundColor: theme.colors.primarySoft },
-              ]}
+              style={styles.clearTextBtn}
             >
-              <Feather name="x" size={13} color={theme.colors.primary} />
-              <Text
-                style={[
-                  theme.typography.captionBold,
-                  { color: theme.colors.primary, marginLeft: 4 },
-                ]}
-              >
+              <Text style={[theme.typography.captionBold, { color: theme.colors.primary }]}>
                 Clear
               </Text>
             </Pressable>
@@ -367,8 +281,7 @@ export function HomeScreen() {
         )}
       </View>
 
-      {/* Main Content Feed */}
-      <View style={[styles.bodyFlex, isWide && styles.centeredContainer]}>
+      <View style={[styles.bodyFlex, isWide && styles.centered]}>
         {isInitialLoading ? (
           <BookSkeletonList />
         ) : hasError ? (
@@ -386,25 +299,25 @@ export function HomeScreen() {
             title={isSearching ? 'No matching books found' : 'No books available'}
             description={
               isSearching
-                ? `We couldn't find any books matching "${debouncedQuery}". Try a different title or author.`
-                : 'Pull down or tap below to browse another shelf.'
+                ? `We couldn't find any books matching "${debouncedQuery}".`
+                : 'Pull down to refresh.'
             }
-            actionLabel={isSearching ? 'Clear Search' : 'Refresh'}
+            actionLabel={isSearching ? 'Clear search' : 'Refresh'}
             onAction={isSearching ? handleClearSearch : () => activeQuery.refetch()}
           />
         ) : (
           <FlatList
             key={`home-cols-${numColumns}`}
             numColumns={numColumns}
-            columnWrapperStyle={numColumns > 1 ? { gap: theme.spacing.sm } : undefined}
+            columnWrapperStyle={numColumns > 1 ? { gap: 12 } : undefined}
             data={listBooks}
             keyExtractor={(item) => item.id}
             ListHeaderComponent={listHeader}
             contentContainerStyle={{
               paddingHorizontal: theme.spacing.md,
-              paddingTop: theme.spacing.xs,
-              paddingBottom: theme.spacing.xxl,
-              gap: theme.spacing.sm,
+              paddingTop: 12,
+              paddingBottom: 32,
+              gap: 10,
             }}
             showsVerticalScrollIndicator={false}
             refreshControl={
@@ -440,23 +353,15 @@ export function HomeScreen() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    position: 'relative',
   },
-  topBackdropWrap: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 156,
-  },
-  centeredContainer: {
-    maxWidth: 1060,
+  centered: {
+    maxWidth: 1040,
     width: '100%',
     alignSelf: 'center',
   },
-  topSafe: {
+  headerArea: {
     width: '100%',
-    paddingTop: 14,
+    borderBottomWidth: 1,
   },
   headerRow: {
     flexDirection: 'row',
@@ -467,41 +372,32 @@ const styles = StyleSheet.create({
   greetingCol: {
     flex: 1,
   },
-  brandRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
   topRightActions: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
   },
   themeBtn: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
   avatarBtn: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
   },
   searchBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: 1.5,
-  },
-  searchIconBadge: {
-    width: 34,
-    height: 34,
-    borderRadius: 11,
-    alignItems: 'center',
-    justifyContent: 'center',
+    borderWidth: 1,
+    minHeight: 48,
+    paddingHorizontal: 14,
   },
   searchInput: {
     flex: 1,
@@ -509,8 +405,8 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   clearBtn: {
-    minWidth: 44,
-    minHeight: 44,
+    minWidth: 40,
+    minHeight: 40,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -518,31 +414,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 4,
+    paddingBottom: 8,
   },
-  clearPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 12,
+  clearTextBtn: {
     minHeight: 36,
-    borderRadius: 999,
+    justifyContent: 'center',
+    paddingHorizontal: 6,
   },
   sectionHeaderRow: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'baseline',
     justifyContent: 'space-between',
-    marginTop: 4,
-  },
-  sectionTitleGroup: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
-    marginRight: 8,
-  },
-  countBadge: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
   },
   bodyFlex: {
     flex: 1,
