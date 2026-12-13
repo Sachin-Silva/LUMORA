@@ -7,6 +7,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Provider } from 'react-redux';
 
 import { hydrateAuthSession } from '@/features/auth/auth.slice';
+import { hydrateFavourites } from '@/features/favourites/favourites.slice';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { store } from '@/store/store';
 import { hydrateTheme } from '@/theme/theme.slice';
@@ -19,15 +20,17 @@ function RootNavigator() {
   const theme = useAppTheme();
   const authHydrated = useAppSelector((state) => state.auth.hydrated);
   const themeHydrated = useAppSelector((state) => state.theme.hydrated);
+  const favouritesHydrated = useAppSelector((state) => state.favourites.hydrated);
   const isAuthenticated = useAppSelector(
     (state) => Boolean(state.auth.accessToken && state.auth.user)
   );
 
-  const isReady = authHydrated && themeHydrated;
+  const isReady = authHydrated && themeHydrated && favouritesHydrated;
 
   useEffect(() => {
     dispatch(hydrateAuthSession());
     dispatch(hydrateTheme());
+    dispatch(hydrateFavourites());
   }, [dispatch]);
 
   useEffect(() => {

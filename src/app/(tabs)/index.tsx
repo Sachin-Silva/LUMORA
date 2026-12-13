@@ -1,10 +1,5 @@
-import { StateView } from '@/components/StateView';
-import { ScreenContainer } from '@/components/ScreenContainer';
+import { HomeScreen } from '@/features/books/screens/HomeScreen';
 
 export default function HomeRoute() {
-  return (
-    <ScreenContainer>
-      <StateView variant="loading" title="Loading Discover feed..." />
-    </ScreenContainer>
-  );
+  return <HomeScreen />;
 }
