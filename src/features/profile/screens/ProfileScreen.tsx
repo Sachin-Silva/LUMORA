@@ -1,7 +1,6 @@
 import Feather from '@expo/vector-icons/Feather';
 import { Image } from 'expo-image';
 import {
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -16,6 +15,7 @@ import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { setPersistedThemeMode } from '@/theme/theme.slice';
 import type { ThemeMode } from '@/theme/tokens';
 import { useAppTheme } from '@/theme/useAppTheme';
+import { confirmAction } from '@/utils/confirm';
 
 const THEME_OPTIONS: { mode: ThemeMode; label: string; icon: FeatherIconName }[] = [
   { mode: 'light', label: 'Light', icon: 'sun' },
@@ -48,24 +48,18 @@ export function ProfileScreen() {
   };
 
   const handleLogout = () => {
-    Alert.alert(
+    confirmAction(
       'Sign out of LUMORA?',
       'Your secure authentication token will be removed from device Keychain/Keystore.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Sign Out',
-          style: 'destructive',
-          onPress: () => {
-            void dispatch(logoutUser());
-          },
-        },
-      ]
+      'Sign Out',
+      () => {
+        void dispatch(logoutUser());
+      }
     );
   };
 
   return (
-    <ScreenContainer edges={['top']}>
+    <ScreenContainer edges={['top']} maxWidth={720}>
       <ScrollView
         contentContainerStyle={{
           padding: theme.spacing.md,

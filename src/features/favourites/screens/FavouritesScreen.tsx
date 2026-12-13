@@ -1,6 +1,6 @@
 import Feather from '@expo/vector-icons/Feather';
 import { router } from 'expo-router';
-import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { FlatList, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { StateView } from '@/components/StateView';
@@ -13,6 +13,8 @@ import type { FavouriteBook } from '../favourites.types';
 
 export function FavouritesScreen() {
   const theme = useAppTheme();
+  const { width } = useWindowDimensions();
+  const numColumns = width >= 720 ? 2 : 1;
   const dispatch = useAppDispatch();
   const { items, order } = useAppSelector((state) => state.favourites);
 
@@ -78,6 +80,9 @@ export function FavouritesScreen() {
         />
       ) : (
         <FlatList
+          key={`fav-cols-${numColumns}`}
+          numColumns={numColumns}
+          columnWrapperStyle={numColumns > 1 ? { gap: theme.spacing.sm } : undefined}
           data={favourites}
           keyExtractor={(item) => item.id}
           contentContainerStyle={{
@@ -91,6 +96,7 @@ export function FavouritesScreen() {
               book={item}
               isFavourite
               note={item.note}
+              fullFlex={numColumns > 1}
               onPress={() => navigateToBookDetails(item.id)}
               onToggleFavourite={() => dispatch(removeFavourite(item.id))}
             />

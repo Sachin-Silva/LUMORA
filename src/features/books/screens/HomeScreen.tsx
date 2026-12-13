@@ -9,6 +9,7 @@ import {
   Text,
   TextInput,
   View,
+  useWindowDimensions,
 } from 'react-native';
 
 import { ScreenContainer } from '@/components/ScreenContainer';
@@ -26,6 +27,8 @@ import { CategoryChips } from '../components/CategoryChips';
 
 export function HomeScreen() {
   const theme = useAppTheme();
+  const { width } = useWindowDimensions();
+  const numColumns = width >= 720 ? 2 : 1;
   const dispatch = useAppDispatch();
   const user = useAppSelector((state) => state.auth.user);
   const favouriteItems = useAppSelector((state) => state.favourites.items);
@@ -228,6 +231,9 @@ export function HomeScreen() {
         />
       ) : (
         <FlatList
+          key={`home-cols-${numColumns}`}
+          numColumns={numColumns}
+          columnWrapperStyle={numColumns > 1 ? { gap: theme.spacing.sm } : undefined}
           data={books}
           keyExtractor={(item) => item.id}
           contentContainerStyle={{
@@ -254,6 +260,7 @@ export function HomeScreen() {
                 book={item}
                 isFavourite={Boolean(fav)}
                 note={fav?.note}
+                fullFlex={numColumns > 1}
                 onPress={() => navigateToBookDetails(item.id)}
                 onToggleFavourite={() => handleToggleFavourite(item)}
               />

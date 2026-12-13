@@ -2,7 +2,6 @@ import Feather from '@expo/vector-icons/Feather';
 import { Image } from 'expo-image';
 import { useState } from 'react';
 import {
-  Alert,
   Pressable,
   StyleSheet,
   Text,
@@ -19,6 +18,7 @@ import {
 import type { FavouriteBook } from '@/features/favourites/favourites.types';
 import { useAppDispatch } from '@/store/hooks';
 import { useAppTheme } from '@/theme/useAppTheme';
+import { confirmAction } from '@/utils/confirm';
 import {
   deletePersistedPhoto,
   openSystemSettings,
@@ -117,21 +117,15 @@ export function PersonalNoteSection({
   };
 
   const handleRemoveNote = () => {
-    Alert.alert(
+    confirmAction(
       'Remove personal note?',
       'Your written reading note for this book will be deleted.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Remove',
-          style: 'destructive',
-          onPress: () => {
-            dispatch(removeBookNoteText(bookId));
-            setDraftText('');
-            setIsEditingNote(false);
-          },
-        },
-      ]
+      'Remove',
+      () => {
+        dispatch(removeBookNoteText(bookId));
+        setDraftText('');
+        setIsEditingNote(false);
+      }
     );
   };
 
@@ -171,20 +165,14 @@ export function PersonalNoteSection({
   };
 
   const handleRemovePhoto = () => {
-    Alert.alert(
+    confirmAction(
       'Remove attached photo?',
       'This photo will be removed from your saved book.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Remove',
-          style: 'destructive',
-          onPress: () => {
-            deletePersistedPhoto(existingPhotoUri);
-            dispatch(removeBookNotePhoto(bookId));
-          },
-        },
-      ]
+      'Remove',
+      () => {
+        deletePersistedPhoto(existingPhotoUri);
+        dispatch(removeBookNotePhoto(bookId));
+      }
     );
   };
 
