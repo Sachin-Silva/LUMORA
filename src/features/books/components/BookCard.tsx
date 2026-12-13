@@ -15,6 +15,7 @@ interface BookCardProps {
   note?: PersonalNoteAttachment;
   onPress: () => void;
   onToggleFavourite: () => void;
+  fullFlex?: boolean;
 }
 
 export function BookCard({
@@ -23,6 +24,7 @@ export function BookCard({
   note,
   onPress,
   onToggleFavourite,
+  fullFlex = false,
 }: BookCardProps) {
   const theme = useAppTheme();
   const hasNoteText = Boolean(note?.text?.trim());
@@ -36,6 +38,7 @@ export function BookCard({
       testID={`book-card-${book.id}`}
       style={({ pressed }) => [
         styles.card,
+        fullFlex && styles.flexCard,
         theme.shadows.card,
         {
           backgroundColor: theme.colors.surface,
@@ -164,6 +167,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     borderWidth: 1,
     alignItems: 'flex-start',
+  },
+  flexCard: {
+    flex: 1,
   },
   meta: {
     flex: 1,

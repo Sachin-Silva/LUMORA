@@ -15,7 +15,7 @@ export function ScreenContainer({
   children,
   edges = ['top'],
   style,
-  maxWidth = 760,
+  maxWidth = 1040,
 }: ScreenContainerProps) {
   const theme = useAppTheme();
   const { width } = useWindowDimensions();

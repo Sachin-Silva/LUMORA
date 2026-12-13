@@ -1,6 +1,6 @@
 import { Directory, File, Paths } from 'expo-file-system';
 import * as ImagePicker from 'expo-image-picker';
-import { Linking } from 'react-native';
+import { Linking, Platform } from 'react-native';
 
 export type PhotoSource = 'camera' | 'gallery';
 
@@ -30,6 +30,26 @@ function getSafeExtension(uri: string): string {
   return 'jpg';
 }
 
+async function blobUriToDataUrl(uri: string): Promise<string> {
+  if (uri.startsWith('data:')) {
+    return uri;
+  }
+  const response = await fetch(uri);
+  const blob = await response.blob();
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      if (typeof reader.result === 'string') {
+        resolve(reader.result);
+      } else {
+        reject(new Error('Could not convert image'));
+      }
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+}
+
 /**
  * Copies a picked or captured image from the OS cache directory into
  * permanent app document storage so the photo survives app restarts.
@@ -38,6 +58,10 @@ export async function persistPhotoToDocuments(
   sourceUri: string,
   bookId: string
 ): Promise<string> {
+  if (Platform.OS === 'web') {
+    return blobUriToDataUrl(sourceUri);
+  }
+
   const photosDir = getPhotosDirectory();
   const safeId = bookId.replace(/[^a-zA-Z0-9_-]/g, '');
   const ext = getSafeExtension(sourceUri);
@@ -54,7 +78,7 @@ export async function persistPhotoToDocuments(
  * Removes a previously persisted photo from app document storage.
  */
 export function deletePersistedPhoto(uri: string | null | undefined): void {
-  if (!uri || !uri.includes(PHOTOS_FOLDER)) {
+  if (Platform.OS === 'web' || !uri || !uri.includes(PHOTOS_FOLDER)) {
     return;
   }
   try {
@@ -72,17 +96,19 @@ export async function pickPhotoWithPermission(
   bookId: string
 ): Promise<MediaPickResult> {
   try {
-    const permission =
-      source === 'camera'
-        ? await ImagePicker.requestCameraPermissionsAsync()
-        : await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (Platform.OS !== 'web') {
+      const permission =
+        source === 'camera'
+          ? await ImagePicker.requestCameraPermissionsAsync()
+          : await ImagePicker.requestMediaLibraryPermissionsAsync();
 
-    if (!permission.granted) {
-      return {
-        status: 'permission_denied',
-        source,
-        canAskAgain: permission.canAskAgain,
-      };
+      if (!permission.granted) {
+        return {
+          status: 'permission_denied',
+          source,
+          canAskAgain: permission.canAskAgain,
+        };
+      }
     }
 
     const pickerOptions: ImagePicker.ImagePickerOptions = {
@@ -93,7 +119,7 @@ export async function pickPhotoWithPermission(
     };
 
     const result =
-      source === 'camera'
+      source === 'camera' && Platform.OS !== 'web'
         ? await ImagePicker.launchCameraAsync(pickerOptions)
         : await ImagePicker.launchImageLibraryAsync(pickerOptions);
 
@@ -115,5 +141,8 @@ export async function pickPhotoWithPermission(
 }
 
 export async function openSystemSettings(): Promise<void> {
+  if (Platform.OS === 'web') {
+    return;
+  }
   await Linking.openSettings();
 }
