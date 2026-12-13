@@ -343,7 +343,7 @@ export function HomeScreen() {
             ]}
           >
             <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
-              Showing Open Library search matches
+              Search results
             </Text>
             <Pressable
               onPress={handleClearSearch}
@@ -375,7 +375,7 @@ export function HomeScreen() {
           <StateView
             variant="error"
             title="Could not load books"
-            description="Open Library didn't respond. Check your internet connection and try again."
+            description="Check your internet connection and try again."
             actionLabel="Retry"
             onAction={() => activeQuery.refetch()}
           />

@@ -34,11 +34,14 @@ export function StateView({
   return (
     <View style={[styles.container, { padding: theme.spacing.xl }]}>
       {variant === 'loading' ? (
-        <ActivityIndicator
-          size="large"
-          color={theme.colors.primary}
-          style={{ marginBottom: theme.spacing.md }}
-        />
+        <View
+          style={[
+            styles.iconCircle,
+            { backgroundColor: theme.colors.primarySoft, marginBottom: theme.spacing.md },
+          ]}
+        >
+          <ActivityIndicator size="small" color={theme.colors.primary} />
+        </View>
       ) : (
         <View
           style={[

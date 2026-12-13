@@ -24,6 +24,7 @@ import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { useAppTheme } from '@/theme/useAppTheme';
 import { useGetBookDetailsQuery } from '../books.api';
 import { BookCover } from '../components/BookCover';
+import { BookDetailsSkeleton } from '../components/BookSkeleton';
 
 interface BookDetailsScreenProps {
   bookId: string;
@@ -119,16 +120,12 @@ export function BookDetailsScreen({
       </View>
 
       {isLoading ? (
-        <StateView
-          variant="loading"
-          title="Fetching book details..."
-          description={`Loading Open Library record (${bookId})`}
-        />
+        <BookDetailsSkeleton isWide={isWide} />
       ) : isError || !book ? (
         <StateView
           variant="error"
-          title="Unable to load book details"
-          description="We couldn't fetch this book from Open Library right now."
+          title="Unable to load book"
+          description="Check your connection and try again."
           actionLabel="Try Again"
           onAction={() => refetch()}
         />
@@ -305,7 +302,7 @@ export function BookDetailsScreen({
                     ]}
                   >
                     {book.description ??
-                      'No synopsis is available on Open Library for this edition yet. Save it to your reading list to record your own thoughts and reading photos.'}
+                      'No synopsis is available for this edition yet. Save it to your reading list to record your own thoughts and reading photos.'}
                   </Text>
 
                   {book.subjects.length > 0 ? (
