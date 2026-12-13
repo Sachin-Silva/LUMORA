@@ -3,9 +3,10 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, {
+  Easing,
   useAnimatedStyle,
   useSharedValue,
-  withSpring,
+  withTiming,
 } from 'react-native-reanimated';
 
 import type { FeatherIconName } from '@/components/Button';
@@ -20,6 +21,8 @@ const CATEGORY_ICONS: Record<string, FeatherIconName> = {
   history: 'clock',
   philosophy: 'compass',
 };
+
+const SMOOTH_PRESS = { duration: 120, easing: Easing.out(Easing.quad) };
 
 function CategoryChipItem({
   category,
@@ -45,17 +48,15 @@ function CategoryChipItem({
         onPress={onSelect}
         onHoverIn={() => {
           setHovered(true);
-          scale.set(withSpring(1.04, { damping: 14, stiffness: 340 }));
         }}
         onHoverOut={() => {
           setHovered(false);
-          scale.set(withSpring(1, { damping: 14, stiffness: 340 }));
         }}
         onPressIn={() => {
-          scale.set(withSpring(0.95, { damping: 14, stiffness: 380 }));
+          scale.set(withTiming(0.97, SMOOTH_PRESS));
         }}
         onPressOut={() => {
-          scale.set(withSpring(hovered ? 1.04 : 1, { damping: 14, stiffness: 340 }));
+          scale.set(withTiming(1, SMOOTH_PRESS));
         }}
         accessibilityRole="tab"
         accessibilityState={{ selected }}

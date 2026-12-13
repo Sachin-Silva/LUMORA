@@ -3,9 +3,10 @@ import { Image } from 'expo-image';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, {
+  Easing,
   useAnimatedStyle,
   useSharedValue,
-  withSpring,
+  withTiming,
 } from 'react-native-reanimated';
 
 import { BookCover } from '@/features/books/components/BookCover';
@@ -20,6 +21,8 @@ interface FavouriteBookCardProps {
   fullFlex?: boolean;
 }
 
+const SMOOTH_OUT = { duration: 150, easing: Easing.out(Easing.quad) };
+
 /**
  * Rich reading-list card featuring an inline preview of any attached
  * personal reading note and photo thumbnail (Digit 9 twist).
@@ -33,7 +36,6 @@ export function FavouriteBookCard({
   const theme = useAppTheme();
   const [hovered, setHovered] = useState(false);
   const scale = useSharedValue(1);
-  const translateY = useSharedValue(0);
 
   const noteText = book.note?.text?.trim() ?? '';
   const photoUri = book.note?.photoUri ?? null;
@@ -47,7 +49,7 @@ export function FavouriteBookCard({
     : null;
 
   const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }, { translateY: translateY.value }],
+    transform: [{ scale: scale.value }],
   }));
 
   return (
@@ -56,26 +58,22 @@ export function FavouriteBookCard({
         onPress={onPress}
         onHoverIn={() => {
           setHovered(true);
-          scale.set(withSpring(1.01, { damping: 14, stiffness: 320 }));
-          translateY.set(withSpring(-3, { damping: 14, stiffness: 320 }));
         }}
         onHoverOut={() => {
           setHovered(false);
-          scale.set(withSpring(1, { damping: 14, stiffness: 320 }));
-          translateY.set(withSpring(0, { damping: 14, stiffness: 320 }));
         }}
         onPressIn={() => {
-          scale.set(withSpring(0.985, { damping: 14, stiffness: 380 }));
+          scale.set(withTiming(0.99, { duration: 110, easing: Easing.out(Easing.quad) }));
         }}
         onPressOut={() => {
-          scale.set(withSpring(hovered ? 1.01 : 1, { damping: 14, stiffness: 340 }));
+          scale.set(withTiming(1, SMOOTH_OUT));
         }}
         accessibilityRole="button"
         accessibilityLabel={`Open saved book ${book.title} by ${book.author}`}
         testID={`fav-card-${book.id}`}
         style={[
           styles.card,
-          hovered ? theme.shadows.glow : theme.shadows.card,
+          theme.shadows.card,
           {
             backgroundColor: theme.colors.surface,
             borderColor: hovered ? theme.colors.primaryLight : theme.colors.border,

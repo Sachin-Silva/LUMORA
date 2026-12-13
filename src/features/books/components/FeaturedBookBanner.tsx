@@ -1,11 +1,11 @@
 import Feather from '@expo/vector-icons/Feather';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, {
+  Easing,
   useAnimatedStyle,
   useSharedValue,
-  withSpring,
+  withTiming,
 } from 'react-native-reanimated';
 
 import { AnimatedHeartButton } from '@/features/favourites/components/AnimatedHeartButton';
@@ -20,6 +20,8 @@ interface FeaturedBookBannerProps {
   onToggleFavourite: () => void;
 }
 
+const SMOOTH_TIMING = { duration: 160, easing: Easing.out(Easing.quad) };
+
 /**
  * Spotlight hero card (Hick's Law + Aesthetic-Usability):
  * surfaces one clear top pick in the active genre so users have an
@@ -32,7 +34,6 @@ export function FeaturedBookBanner({
   onToggleFavourite,
 }: FeaturedBookBannerProps) {
   const theme = useAppTheme();
-  const [hovered, setHovered] = useState(false);
   const scale = useSharedValue(1);
   const translateY = useSharedValue(0);
 
@@ -45,20 +46,16 @@ export function FeaturedBookBanner({
       <Pressable
         onPress={onPress}
         onHoverIn={() => {
-          setHovered(true);
-          scale.set(withSpring(1.01, { damping: 14, stiffness: 320 }));
-          translateY.set(withSpring(-3, { damping: 14, stiffness: 320 }));
+          translateY.set(withTiming(-1.5, SMOOTH_TIMING));
         }}
         onHoverOut={() => {
-          setHovered(false);
-          scale.set(withSpring(1, { damping: 14, stiffness: 320 }));
-          translateY.set(withSpring(0, { damping: 14, stiffness: 320 }));
+          translateY.set(withTiming(0, SMOOTH_TIMING));
         }}
         onPressIn={() => {
-          scale.set(withSpring(0.985, { damping: 14, stiffness: 380 }));
+          scale.set(withTiming(0.99, { duration: 110, easing: Easing.out(Easing.quad) }));
         }}
         onPressOut={() => {
-          scale.set(withSpring(hovered ? 1.01 : 1, { damping: 14, stiffness: 340 }));
+          scale.set(withTiming(1, SMOOTH_TIMING));
         }}
         accessibilityRole="button"
         accessibilityLabel={`Featured book: ${book.title} by ${book.author}`}
