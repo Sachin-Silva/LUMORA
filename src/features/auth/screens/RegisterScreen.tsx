@@ -2,7 +2,7 @@ import Feather from '@expo/vector-icons/Feather';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Link, router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import {
   KeyboardAvoidingView,
@@ -14,18 +14,13 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withRepeat,
-  withTiming,
-} from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
 import { FadeInView } from '@/components/FadeInView';
 import { Input } from '@/components/Input';
+import { LumoraLogo } from '@/components/LumoraLogo';
+import { WaveHeader } from '@/components/WaveHeader';
 import { useAppDispatch } from '@/store/hooks';
 import { useAppTheme } from '@/theme/useAppTheme';
 import { useRegisterMutation } from '../auth.api';
@@ -40,22 +35,6 @@ export function RegisterScreen() {
   const [registerUser, { isLoading }] = useRegisterMutation();
   const [serverError, setServerError] = useState<string | null>(null);
   const [signinHovered, setSigninHovered] = useState(false);
-
-  const waveShift = useSharedValue(0);
-
-  useEffect(() => {
-    waveShift.set(
-      withRepeat(
-        withTiming(10, { duration: 3600, easing: Easing.inOut(Easing.ease) }),
-        -1,
-        true
-      )
-    );
-  }, [waveShift]);
-
-  const waveAnimatedStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: waveShift.value }],
-  }));
 
   const {
     control,
@@ -127,49 +106,29 @@ export function RegisterScreen() {
               { backgroundColor: theme.colors.surface },
             ]}
           >
-            <LinearGradient
-              colors={theme.colors.gradientHero}
-              start={{ x: 0.1, y: 0 }}
-              end={{ x: 0.9, y: 1 }}
-              style={styles.heroBanner}
-            >
-              <Animated.View style={[styles.waveBlobOne, waveAnimatedStyle]} />
-              <View style={styles.waveBlobTwo} />
-
+            <WaveHeader minHeight={210}>
               <SafeAreaView edges={isDesktop ? [] : ['top']} style={styles.heroInner}>
-                <View style={styles.headerRow}>
+                <View style={styles.topRow}>
                   <Pressable
                     onPress={() => router.back()}
                     accessibilityRole="button"
                     accessibilityLabel="Back to login"
-                    style={[
-                      styles.backBtn,
-                      {
-                        backgroundColor: theme.colors.glassBg,
-                        borderColor: theme.colors.glassBorder,
-                      },
-                    ]}
+                    style={styles.backBtn}
                   >
-                    <Feather name="arrow-left" size={20} color="#FFFFFF" />
+                    <Feather name="arrow-left" size={22} color="#FFFFFF" />
                   </Pressable>
-                  <View style={{ marginLeft: theme.spacing.sm, flex: 1 }}>
-                    <Text style={[theme.typography.title, { color: '#FFFFFF' }]}>
-                      Create Account
-                    </Text>
-                    <Text style={styles.heroSubtitle}>
-                      Start your personal reading shelf on LUMORA
-                    </Text>
-                  </View>
+                  <LumoraLogo size={38} variant="white" />
+                  <View style={styles.backBtn} />
+                </View>
+
+                <View style={styles.heroTextBlock}>
+                  <Text style={styles.heroTitle}>Create Account</Text>
+                  <Text style={styles.heroSubtitle}>
+                    Start your personal reading shelf on LUMORA
+                  </Text>
                 </View>
               </SafeAreaView>
-
-              <View
-                style={[
-                  styles.waveCutout,
-                  { backgroundColor: theme.colors.surface },
-                ]}
-              />
-            </LinearGradient>
+            </WaveHeader>
 
             <View
               style={[
@@ -205,7 +164,7 @@ export function RegisterScreen() {
                 </View>
               ) : null}
 
-              <FadeInView delay={60} style={{ gap: theme.spacing.md }}>
+              <FadeInView delay={60} style={{ gap: 14 }}>
                 <View style={styles.nameRow}>
                   <View style={styles.flex}>
                     <Controller
@@ -310,8 +269,7 @@ export function RegisterScreen() {
 
                 <View style={{ marginTop: 4 }}>
                   <Button
-                    label="Create Account"
-                    icon="user-plus"
+                    label="Sign Up"
                     onPress={handleSubmit(onSubmit)}
                     loading={isLoading}
                     fullWidth
@@ -320,7 +278,7 @@ export function RegisterScreen() {
               </FadeInView>
 
               <View style={[styles.footerRow, { marginTop: theme.spacing.lg }]}>
-                <Text style={[theme.typography.body, { color: theme.colors.textSecondary }]}>
+                <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
                   Already have an account?{' '}
                 </Text>
                 <Link href="/login" asChild>
@@ -331,12 +289,11 @@ export function RegisterScreen() {
                   >
                     <Text
                       style={[
-                        theme.typography.bodyMedium,
+                        theme.typography.captionBold,
                         {
                           color: signinHovered
                             ? theme.colors.accent
                             : theme.colors.primary,
-                          fontWeight: '700',
                           textDecorationLine: signinHovered ? 'underline' : 'none',
                         },
                       ]}
@@ -364,7 +321,7 @@ const styles = StyleSheet.create({
   desktopScrollContent: {
     justifyContent: 'center',
     alignItems: 'center',
-    paddingVertical: 32,
+    paddingVertical: 28,
     paddingHorizontal: 16,
   },
   shell: {
@@ -373,65 +330,41 @@ const styles = StyleSheet.create({
   },
   desktopFrame: {
     flex: 0,
-    maxWidth: 460,
+    maxWidth: 440,
     width: '100%',
     borderRadius: 34,
     borderWidth: 1,
     overflow: 'hidden',
   },
-  heroBanner: {
-    paddingTop: 18,
-    paddingBottom: 56,
-    overflow: 'hidden',
-    position: 'relative',
-  },
-  waveBlobOne: {
-    position: 'absolute',
-    width: 240,
-    height: 240,
-    borderRadius: 120,
-    backgroundColor: 'rgba(255, 255, 255, 0.12)',
-    top: -100,
-    right: -60,
-  },
-  waveBlobTwo: {
-    position: 'absolute',
-    width: 200,
-    height: 140,
-    borderRadius: 90,
-    backgroundColor: 'rgba(14, 165, 233, 0.25)',
-    bottom: -15,
-    left: -50,
-  },
   heroInner: {
-    paddingHorizontal: 20,
-    paddingTop: 6,
+    paddingHorizontal: 16,
+    paddingTop: 14,
   },
-  headerRow: {
+  topRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
   },
   backBtn: {
     width: 48,
     height: 48,
-    borderRadius: 16,
-    borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  heroSubtitle: {
-    color: 'rgba(255, 255, 255, 0.88)',
-    fontSize: 13,
-    marginTop: 2,
+  heroTextBlock: {
+    alignItems: 'center',
+    marginTop: 6,
   },
-  waveCutout: {
-    position: 'absolute',
-    bottom: -1,
-    left: 0,
-    right: 0,
-    height: 32,
-    borderTopLeftRadius: 34,
-    borderTopRightRadius: 34,
+  heroTitle: {
+    color: '#FFFFFF',
+    fontSize: 26,
+    fontWeight: '700',
+    letterSpacing: -0.3,
+  },
+  heroSubtitle: {
+    color: 'rgba(255, 255, 255, 0.9)',
+    fontSize: 14,
+    marginTop: 4,
   },
   formSheet: {
     flex: 1,
@@ -453,7 +386,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   linkTouch: {
-    minHeight: 48,
+    minHeight: 44,
     justifyContent: 'center',
     paddingHorizontal: 4,
   },

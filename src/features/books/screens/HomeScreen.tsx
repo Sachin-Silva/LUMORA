@@ -15,6 +15,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { StateView } from '@/components/StateView';
+import { LumoraLogo } from '@/components/LumoraLogo';
 import { toggleFavourite } from '@/features/favourites/favourites.slice';
 import type { BookSummary } from '@/features/favourites/favourites.types';
 import { navigateToBookDetails } from '@/navigation/routes';
@@ -103,7 +104,7 @@ export function HomeScreen() {
           <View style={styles.headerTopRow}>
             <View style={styles.greetingBlock}>
               <View style={styles.brandRow}>
-                <Feather name="book-open" size={14} color="rgba(255,255,255,0.9)" />
+                <LumoraLogo size={20} variant="white" />
                 <Text style={styles.brandTag}>LUMORA LIBRARY</Text>
               </View>
               <Text numberOfLines={1} style={[theme.typography.title, styles.heroTitle]}>

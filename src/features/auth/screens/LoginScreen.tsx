@@ -27,6 +27,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, type FeatherIconName } from '@/components/Button';
 import { FadeInView } from '@/components/FadeInView';
 import { Input } from '@/components/Input';
+import { LumoraLogo } from '@/components/LumoraLogo';
+import { WaveHeader } from '@/components/WaveHeader';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { setPersistedThemeMode } from '@/theme/theme.slice';
 import { useAppTheme } from '@/theme/useAppTheme';
@@ -93,7 +95,7 @@ function QuickAccessTile({
       >
         <Feather
           name={icon}
-          size={21}
+          size={20}
           color={hovered || active ? theme.colors.primary : theme.colors.accent}
         />
         <Text
@@ -127,33 +129,20 @@ export function LoginScreen() {
   const [demoLinkHovered, setDemoLinkHovered] = useState(false);
   const [signupHovered, setSignupHovered] = useState(false);
 
-  // Smooth continuous floating animation for the hero emblem & background waves
   const logoFloat = useSharedValue(0);
-  const waveShift = useSharedValue(0);
 
   useEffect(() => {
     logoFloat.set(
       withRepeat(
-        withTiming(-6, { duration: 2200, easing: Easing.inOut(Easing.ease) }),
+        withTiming(-5, { duration: 2400, easing: Easing.inOut(Easing.ease) }),
         -1,
         true
       )
     );
-    waveShift.set(
-      withRepeat(
-        withTiming(10, { duration: 3600, easing: Easing.inOut(Easing.ease) }),
-        -1,
-        true
-      )
-    );
-  }, [logoFloat, waveShift]);
+  }, [logoFloat]);
 
   const logoAnimatedStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: logoFloat.value }],
-  }));
-
-  const waveAnimatedStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: waveShift.value }],
   }));
 
   const {
@@ -231,66 +220,21 @@ export function LoginScreen() {
         { backgroundColor: theme.colors.surface },
       ]}
     >
-      {/* Wavy Radiant Sky-Blue Hero Header */}
-      <LinearGradient
-        colors={theme.colors.gradientHero}
-        start={{ x: 0.1, y: 0 }}
-        end={{ x: 0.9, y: 1 }}
-        style={styles.heroBanner}
-      >
-        <Animated.View style={[styles.waveBlobOne, waveAnimatedStyle]} />
-        <View style={styles.waveBlobTwo} />
-        <View style={styles.waveBlobThree} />
-
+      {/* Sleek Smooth Bezier Wave Hero with Bespoke Vector Logo */}
+      <WaveHeader minHeight={248}>
         <SafeAreaView edges={isDesktop ? [] : ['top']} style={styles.heroInner}>
-          <View style={styles.heroTopBar}>
-            <View
-              style={[
-                styles.brandPill,
-                {
-                  backgroundColor: theme.colors.glassBg,
-                  borderColor: theme.colors.glassBorder,
-                },
-              ]}
-            >
-              <Feather name="book-open" size={13} color="#FFFFFF" />
-              <Text style={styles.brandPillText}>LUMORA</Text>
-            </View>
-          </View>
-
-          <FadeInView offsetY={12} style={styles.heroCenter}>
-            <Animated.View
-              style={[
-                styles.logoCircle,
-                logoAnimatedStyle,
-                {
-                  backgroundColor: theme.colors.glassBg,
-                  borderColor: theme.colors.glassBorder,
-                },
-              ]}
-            >
-              <Feather name="feather" size={32} color="#FFFFFF" />
+          <FadeInView offsetY={10} style={styles.heroCenter}>
+            <Animated.View style={logoAnimatedStyle}>
+              <LumoraLogo size={64} variant="white" />
             </Animated.View>
 
-            <Text style={[theme.typography.display, styles.welcomeTitle]}>
-              Welcome
-            </Text>
-            <Text style={[theme.typography.body, styles.welcomeSubtitle]}>
-              Sign in to continue
-            </Text>
+            <Text style={styles.welcomeTitle}>Welcome</Text>
+            <Text style={styles.welcomeSubtitle}>Sign in to continue</Text>
           </FadeInView>
         </SafeAreaView>
+      </WaveHeader>
 
-        {/* Smooth Curved Wave Transition into White Sheet */}
-        <View
-          style={[
-            styles.waveCutout,
-            { backgroundColor: theme.colors.surface },
-          ]}
-        />
-      </LinearGradient>
-
-      {/* Clean Airy White Form Area */}
+      {/* Clean Minimalist White Form Sheet */}
       <View
         style={[
           styles.formSheet,
@@ -361,14 +305,14 @@ export function LoginScreen() {
           </FadeInView>
         ) : null}
 
-        <FadeInView delay={80} style={{ gap: theme.spacing.md }}>
+        <FadeInView delay={70} style={{ gap: 14 }}>
           <Controller
             control={control}
             name="username"
             render={({ field: { onChange, onBlur, value } }) => (
               <Input
                 leftIcon="user"
-                placeholder="Username (e.g. emilys)"
+                placeholder="Username"
                 autoCapitalize="none"
                 autoCorrect={false}
                 textContentType="username"
@@ -433,7 +377,6 @@ export function LoginScreen() {
 
           <Button
             label="Login"
-            icon="arrow-right"
             onPress={handleSubmit(onSubmit)}
             loading={isLoading}
             fullWidth
@@ -442,7 +385,7 @@ export function LoginScreen() {
         </FadeInView>
 
         {/* Divider + 3 Interactive Quick-Access Cards */}
-        <FadeInView delay={150} style={{ marginTop: theme.spacing.xl }}>
+        <FadeInView delay={140} style={{ marginTop: theme.spacing.xl }}>
           <View style={styles.dividerRow}>
             <View
               style={[styles.dividerLine, { backgroundColor: theme.colors.border }]}
@@ -456,7 +399,7 @@ export function LoginScreen() {
                 },
               ]}
             >
-              or quick fill
+              or continue with
             </Text>
             <View
               style={[styles.dividerLine, { backgroundColor: theme.colors.border }]}
@@ -488,9 +431,9 @@ export function LoginScreen() {
         </FadeInView>
 
         {/* Sign Up Footer */}
-        <FadeInView delay={210}>
+        <FadeInView delay={200}>
           <View style={[styles.footerRow, { marginTop: theme.spacing.xl }]}>
-            <Text style={[theme.typography.body, { color: theme.colors.textSecondary }]}>
+            <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
               Don&apos;t have an account?{' '}
             </Text>
             <Link href="/register" asChild>
@@ -501,12 +444,11 @@ export function LoginScreen() {
               >
                 <Text
                   style={[
-                    theme.typography.bodyMedium,
+                    theme.typography.captionBold,
                     {
                       color: signupHovered
                         ? theme.colors.accent
                         : theme.colors.primary,
-                      fontWeight: '700',
                       textDecorationLine: signupHovered ? 'underline' : 'none',
                     },
                   ]}
@@ -559,7 +501,7 @@ const styles = StyleSheet.create({
   desktopScrollContent: {
     justifyContent: 'center',
     alignItems: 'center',
-    paddingVertical: 32,
+    paddingVertical: 28,
     paddingHorizontal: 16,
   },
   shell: {
@@ -568,103 +510,37 @@ const styles = StyleSheet.create({
   },
   desktopFrame: {
     flex: 0,
-    maxWidth: 440,
+    maxWidth: 420,
     width: '100%',
     borderRadius: 34,
     borderWidth: 1,
     overflow: 'hidden',
   },
-  heroBanner: {
-    paddingTop: 18,
-    paddingBottom: 62,
-    overflow: 'hidden',
-    position: 'relative',
-  },
-  waveBlobOne: {
-    position: 'absolute',
-    width: 280,
-    height: 280,
-    borderRadius: 140,
-    backgroundColor: 'rgba(255, 255, 255, 0.12)',
-    top: -110,
-    right: -70,
-  },
-  waveBlobTwo: {
-    position: 'absolute',
-    width: 240,
-    height: 180,
-    borderRadius: 110,
-    backgroundColor: 'rgba(14, 165, 233, 0.28)',
-    bottom: -20,
-    left: -60,
-    transform: [{ rotate: '-12deg' }],
-  },
-  waveBlobThree: {
-    position: 'absolute',
-    width: 220,
-    height: 150,
-    borderRadius: 100,
-    backgroundColor: 'rgba(29, 78, 216, 0.25)',
-    bottom: -10,
-    right: -50,
-    transform: [{ rotate: '14deg' }],
-  },
   heroInner: {
-    paddingHorizontal: 22,
-  },
-  heroTopBar: {
-    flexDirection: 'row',
+    paddingTop: 34,
+    paddingHorizontal: 24,
     alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 14,
-  },
-  brandPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 999,
-    borderWidth: 1,
-  },
-  brandPillText: {
-    color: '#FFFFFF',
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 1.4,
   },
   heroCenter: {
     alignItems: 'center',
   },
-  logoCircle: {
-    width: 72,
-    height: 72,
-    borderRadius: 26,
-    borderWidth: 1.5,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   welcomeTitle: {
     color: '#FFFFFF',
-    marginTop: 16,
+    fontSize: 30,
+    fontWeight: '700',
+    letterSpacing: -0.3,
+    marginTop: 12,
   },
   welcomeSubtitle: {
-    color: 'rgba(255, 255, 255, 0.88)',
+    color: 'rgba(255, 255, 255, 0.9)',
+    fontSize: 15,
+    fontWeight: '400',
     marginTop: 4,
-  },
-  waveCutout: {
-    position: 'absolute',
-    bottom: -1,
-    left: 0,
-    right: 0,
-    height: 36,
-    borderTopLeftRadius: 36,
-    borderTopRightRadius: 36,
   },
   formSheet: {
     flex: 1,
-    paddingTop: 8,
-    paddingBottom: 30,
+    paddingTop: 10,
+    paddingBottom: 28,
   },
   banner: {
     flexDirection: 'row',
@@ -676,7 +552,7 @@ const styles = StyleSheet.create({
     marginTop: -6,
   },
   inlineLinkBtn: {
-    minHeight: 40,
+    minHeight: 38,
     justifyContent: 'center',
     paddingHorizontal: 4,
   },
@@ -691,14 +567,14 @@ const styles = StyleSheet.create({
   quickRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    gap: 12,
+    gap: 14,
   },
   quickTileWrap: {
     flex: 1,
   },
   quickTile: {
-    minHeight: 68,
-    borderWidth: 1.5,
+    minHeight: 66,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 10,
@@ -709,7 +585,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   linkTouch: {
-    minHeight: 48,
+    minHeight: 44,
     justifyContent: 'center',
     paddingHorizontal: 4,
   },
