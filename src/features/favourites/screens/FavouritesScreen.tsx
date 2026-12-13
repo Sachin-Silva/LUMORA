@@ -1,4 +1,5 @@
 import Feather from '@expo/vector-icons/Feather';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import {
@@ -10,7 +11,11 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Path } from 'react-native-svg';
 
+import { Button } from '@/components/Button';
+import { FadeInView } from '@/components/FadeInView';
+import { LumoraHeroArt } from '@/components/LumoraHeroArt';
 import { StateView } from '@/components/StateView';
 import { navigateToBookDetails } from '@/navigation/routes';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
@@ -28,11 +33,12 @@ export function FavouritesScreen() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const numColumns = width >= 760 ? 2 : 1;
-  const isWide = width > 1040;
+  const isWide = width > 1060;
   const dispatch = useAppDispatch();
   const { items, order } = useAppSelector((state) => state.favourites);
 
   const [activeFilter, setActiveFilter] = useState<ReadingListFilter>('all');
+  const [themeHovered, setThemeHovered] = useState(false);
 
   const favourites: FavouriteBook[] = useMemo(
     () =>
@@ -66,13 +72,14 @@ export function FavouritesScreen() {
     void dispatch(setPersistedThemeMode(theme.isDark ? 'light' : 'dark'));
   };
 
+  // Nielsen #5 Error Prevention: confirm removal if the book has a personal note or photo
   const handleRemoveBook = (book: FavouriteBook) => {
     const hasPersonalData = Boolean(
       book.note?.text?.trim() || book.note?.photoUri
     );
     if (hasPersonalData) {
       confirmAction(
-        'Remove from reading list?',
+        'Remove from Reading List?',
         `"${book.title}" has a personal note or photo attached. Removing it will also delete those attachments.`,
         'Remove',
         () => {
@@ -96,20 +103,28 @@ export function FavouritesScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: theme.colors.background }]}>
+      {/* Light, calm pastel sky-blue top wave wash */}
+      <View style={styles.topBackdropWrap} pointerEvents="none">
+        <Svg width="100%" height="122" viewBox="0 0 420 122" preserveAspectRatio="none">
+          <Path
+            d="M0 0 H420 V84 C340 112, 240 74, 152 98 C88 114, 36 104, 0 90 Z"
+            fill={theme.isDark ? '#0E1C36' : '#E6F2FF'}
+          />
+        </Svg>
+      </View>
+
       <View
         style={[
-          styles.headerArea,
-          {
-            paddingTop: Math.max(insets.top, 14) + 8,
-            borderBottomColor: theme.colors.border,
-          },
+          styles.topSafe,
+          { paddingTop: Math.max(insets.top, 14) + 10 },
           isWide && styles.centered,
         ]}
       >
+        {/* Minimal, airy top header */}
         <View style={[styles.headerRow, { paddingHorizontal: theme.spacing.md }]}>
           <View style={styles.headerTextCol}>
             <Text style={[theme.typography.title, { color: theme.colors.text }]}>
-              Reading list
+              Reading List
             </Text>
             <Text
               style={[
@@ -125,40 +140,44 @@ export function FavouritesScreen() {
 
           <Pressable
             onPress={handleToggleTheme}
+            onHoverIn={() => setThemeHovered(true)}
+            onHoverOut={() => setThemeHovered(false)}
             accessibilityRole="button"
             accessibilityLabel={
               theme.isDark ? 'Switch to light mode' : 'Switch to dark mode'
             }
             style={[
               styles.themeBtn,
+              theme.shadows.subtle,
               {
-                backgroundColor: theme.colors.surface,
-                borderColor: theme.colors.border,
+                backgroundColor: themeHovered
+                  ? theme.colors.primarySoft
+                  : theme.colors.surface,
+                borderColor: themeHovered
+                  ? theme.colors.primary
+                  : theme.colors.border,
               },
             ]}
           >
             <Feather
               name={theme.isDark ? 'sun' : 'moon'}
-              size={17}
-              color={theme.colors.textSecondary}
+              size={18}
+              color={theme.colors.primary}
             />
           </Pressable>
         </View>
 
+        {/* Single-row segmented filter bar — clean, never wraps */}
         {favourites.length > 0 ? (
-          <View
-            style={{
-              paddingHorizontal: theme.spacing.md,
-              marginTop: 14,
-              paddingBottom: 12,
-            }}
-          >
+          <View style={{ paddingHorizontal: theme.spacing.md, marginTop: 14 }}>
             <View
               style={[
                 styles.segmentedTrack,
+                theme.shadows.subtle,
                 {
-                  backgroundColor: theme.colors.surfaceElevated,
-                  borderRadius: theme.radii.md,
+                  backgroundColor: theme.colors.surface,
+                  borderColor: theme.colors.border,
+                  borderRadius: theme.radii.lg,
                 },
               ]}
             >
@@ -170,46 +189,91 @@ export function FavouritesScreen() {
                     onPress={() => setActiveFilter(filter.id)}
                     accessibilityRole="tab"
                     accessibilityState={{ selected }}
-                    style={[
-                      styles.segmentItem,
-                      selected && [
-                        theme.shadows.subtle,
-                        { backgroundColor: theme.colors.surface },
-                      ],
-                    ]}
+                    style={styles.segmentWrap}
                   >
-                    <Text
-                      style={[
-                        theme.typography.captionBold,
-                        {
-                          color: selected
-                            ? theme.colors.text
-                            : theme.colors.textSecondary,
-                        },
-                      ]}
-                    >
-                      {filter.label} ({filter.count})
-                    </Text>
+                    {selected ? (
+                      <LinearGradient
+                        colors={theme.colors.gradientButton}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 1, y: 1 }}
+                        style={styles.segmentItem}
+                      >
+                        <Text style={styles.segmentTextActive}>
+                          {filter.label} ({filter.count})
+                        </Text>
+                      </LinearGradient>
+                    ) : (
+                      <View style={styles.segmentItem}>
+                        <Text
+                          style={[
+                            theme.typography.captionBold,
+                            { color: theme.colors.textSecondary },
+                          ]}
+                        >
+                          {filter.label} ({filter.count})
+                        </Text>
+                      </View>
+                    )}
                   </Pressable>
                 );
               })}
             </View>
           </View>
-        ) : (
-          <View style={{ height: 12 }} />
-        )}
+        ) : null}
       </View>
 
+      {/* Main List or Empty State */}
       <View style={[styles.bodyFlex, isWide && styles.centered]}>
         {favourites.length === 0 ? (
-          <StateView
-            variant="empty"
-            icon="bookmark"
-            title="Your reading list is empty"
-            description="Save books from Discover to build your list and attach personal notes or photos."
-            actionLabel="Discover books"
-            onAction={() => router.push('/(tabs)')}
-          />
+          <FadeInView delay={60} style={styles.emptyWrap}>
+            <View
+              style={[
+                styles.emptyCard,
+                theme.shadows.card,
+                {
+                  backgroundColor: theme.colors.surface,
+                  borderColor: theme.colors.border,
+                  borderRadius: theme.radii.xl,
+                  padding: theme.spacing.xl,
+                },
+              ]}
+            >
+              <LumoraHeroArt size={96} isDark={theme.isDark} />
+              <Text
+                style={[
+                  theme.typography.title,
+                  {
+                    color: theme.colors.text,
+                    textAlign: 'center',
+                    marginTop: theme.spacing.md,
+                  },
+                ]}
+              >
+                Your shelf is waiting
+              </Text>
+              <Text
+                style={[
+                  theme.typography.body,
+                  {
+                    color: theme.colors.textSecondary,
+                    textAlign: 'center',
+                    marginTop: theme.spacing.xs,
+                    maxWidth: 300,
+                  },
+                ]}
+              >
+                Tap the heart on any book in Discover to save it here, then attach personal reading notes and photos.
+              </Text>
+              <View style={{ width: '100%', marginTop: theme.spacing.lg }}>
+                <Button
+                  label="Discover Books"
+                  icon="compass"
+                  onPress={() => router.push('/(tabs)')}
+                  fullWidth
+                />
+              </View>
+            </View>
+          </FadeInView>
         ) : filteredBooks.length === 0 ? (
           <StateView
             variant="empty"
@@ -219,22 +283,22 @@ export function FavouritesScreen() {
                 ? 'No books with photos yet'
                 : 'No books with notes yet'
             }
-            description="Open any saved book to attach a reading note or photo."
-            actionLabel="Show all saved"
+            description="Open any saved book to attach your personal thoughts or snap a reading photo."
+            actionLabel="Show All Saved"
             onAction={() => setActiveFilter('all')}
           />
         ) : (
           <FlatList
             key={`fav-cols-${numColumns}`}
             numColumns={numColumns}
-            columnWrapperStyle={numColumns > 1 ? { gap: 12 } : undefined}
+            columnWrapperStyle={numColumns > 1 ? { gap: theme.spacing.sm } : undefined}
             data={filteredBooks}
             keyExtractor={(item) => item.id}
             contentContainerStyle={{
               paddingHorizontal: theme.spacing.md,
-              paddingTop: 14,
-              paddingBottom: 32,
-              gap: 10,
+              paddingTop: theme.spacing.md,
+              paddingBottom: theme.spacing.xxl,
+              gap: theme.spacing.sm,
             }}
             showsVerticalScrollIndicator={false}
             renderItem={({ item }) => (
@@ -255,15 +319,23 @@ export function FavouritesScreen() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
+    position: 'relative',
+  },
+  topBackdropWrap: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 122,
   },
   centered: {
-    maxWidth: 1040,
+    maxWidth: 1060,
     width: '100%',
     alignSelf: 'center',
   },
-  headerArea: {
+  topSafe: {
     width: '100%',
-    borderBottomWidth: 1,
+    paddingTop: 14,
   },
   headerRow: {
     flexDirection: 'row',
@@ -275,26 +347,48 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   themeBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 46,
+    height: 46,
+    borderRadius: 23,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
   segmentedTrack: {
     flexDirection: 'row',
-    padding: 3,
-    gap: 3,
+    borderWidth: 1,
+    padding: 4,
+    gap: 4,
+  },
+  segmentWrap: {
+    flex: 1,
+    borderRadius: 14,
+    overflow: 'hidden',
   },
   segmentItem: {
-    flex: 1,
-    minHeight: 40,
-    borderRadius: 10,
+    minHeight: 42,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  segmentTextActive: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '700',
+  },
   bodyFlex: {
     flex: 1,
+  },
+  emptyWrap: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 20,
+  },
+  emptyCard: {
+    width: '100%',
+    maxWidth: 400,
+    borderWidth: 1,
+    alignItems: 'center',
   },
 });

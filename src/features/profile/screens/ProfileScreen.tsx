@@ -1,5 +1,6 @@
 import Feather from '@expo/vector-icons/Feather';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
@@ -11,10 +12,17 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Path } from 'react-native-svg';
 import { z } from 'zod';
 
-import { Button } from '@/components/Button';
+import { Button, type FeatherIconName } from '@/components/Button';
+import { FadeInView } from '@/components/FadeInView';
 import { Input } from '@/components/Input';
 import { logoutUser, updateUserProfile } from '@/features/auth/auth.slice';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
@@ -38,11 +46,196 @@ const editProfileSchema = z.object({
 
 type EditProfileValues = z.infer<typeof editProfileSchema>;
 
+function FloatingStatCard({
+  icon,
+  label,
+  value,
+  tintColor,
+  tintBg,
+  onPress,
+}: {
+  icon: FeatherIconName;
+  label: string;
+  value: number;
+  tintColor: string;
+  tintBg: string;
+  onPress: () => void;
+}) {
+  const theme = useAppTheme();
+  const [hovered, setHovered] = useState(false);
+  const translateY = useSharedValue(0);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: translateY.value }],
+  }));
+
+  return (
+    <Animated.View style={[styles.statWrap, animatedStyle]}>
+      <Pressable
+        onPress={onPress}
+        onHoverIn={() => {
+          setHovered(true);
+          translateY.set(withSpring(-3, { damping: 14, stiffness: 320 }));
+        }}
+        onHoverOut={() => {
+          setHovered(false);
+          translateY.set(withSpring(0, { damping: 14, stiffness: 320 }));
+        }}
+        accessibilityRole="button"
+        accessibilityLabel={`${value} ${label}`}
+        style={[
+          styles.statCard,
+          hovered ? theme.shadows.glow : theme.shadows.card,
+          {
+            backgroundColor: theme.colors.surface,
+            borderColor: hovered ? theme.colors.primaryLight : theme.colors.border,
+            borderRadius: theme.radii.lg + 2,
+          },
+        ]}
+      >
+        <View style={[styles.statIconCircle, { backgroundColor: tintBg }]}>
+          <Feather name={icon} size={18} color={tintColor} />
+        </View>
+        <Text
+          style={[
+            theme.typography.title,
+            { color: theme.colors.text, marginTop: 8 },
+          ]}
+        >
+          {value}
+        </Text>
+        <Text
+          style={[
+            theme.typography.micro,
+            { color: theme.colors.textSecondary, marginTop: 2 },
+          ]}
+        >
+          {label}
+        </Text>
+      </Pressable>
+    </Animated.View>
+  );
+}
+
+function BentoShortcutCard({
+  icon,
+  title,
+  subtitle,
+  badge,
+  accentBg,
+  accentColor,
+  onPress,
+}: {
+  icon: FeatherIconName;
+  title: string;
+  subtitle: string;
+  badge?: string;
+  accentBg: string;
+  accentColor: string;
+  onPress: () => void;
+}) {
+  const theme = useAppTheme();
+  const [hovered, setHovered] = useState(false);
+  const scale = useSharedValue(1);
+  const translateY = useSharedValue(0);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }, { translateY: translateY.value }],
+  }));
+
+  return (
+    <Animated.View style={[styles.bentoWrap, animatedStyle]}>
+      <Pressable
+        onPress={onPress}
+        onHoverIn={() => {
+          setHovered(true);
+          scale.set(withSpring(1.015, { damping: 14, stiffness: 320 }));
+          translateY.set(withSpring(-3, { damping: 14, stiffness: 320 }));
+        }}
+        onHoverOut={() => {
+          setHovered(false);
+          scale.set(withSpring(1, { damping: 14, stiffness: 320 }));
+          translateY.set(withSpring(0, { damping: 14, stiffness: 320 }));
+        }}
+        onPressIn={() => {
+          scale.set(withSpring(0.97, { damping: 14, stiffness: 380 }));
+        }}
+        onPressOut={() => {
+          scale.set(withSpring(hovered ? 1.015 : 1, { damping: 14, stiffness: 340 }));
+        }}
+        accessibilityRole="button"
+        accessibilityLabel={title}
+        style={[
+          styles.bentoCard,
+          hovered ? theme.shadows.glow : theme.shadows.card,
+          {
+            backgroundColor: theme.colors.surface,
+            borderColor: hovered ? theme.colors.primaryLight : theme.colors.border,
+            borderRadius: theme.radii.xl,
+          },
+        ]}
+      >
+        <View style={styles.bentoTopRow}>
+          <View style={[styles.bentoIconCircle, { backgroundColor: accentBg }]}>
+            <Feather name={icon} size={19} color={accentColor} />
+          </View>
+          <View
+            style={[
+              styles.bentoArrowCircle,
+              {
+                backgroundColor: hovered
+                  ? theme.colors.primary
+                  : theme.colors.surfaceElevated,
+              },
+            ]}
+          >
+            <Feather
+              name="arrow-up-right"
+              size={15}
+              color={hovered ? '#FFFFFF' : theme.colors.textSecondary}
+            />
+          </View>
+        </View>
+
+        <View style={styles.bentoBottom}>
+          <View style={styles.bentoTitleRow}>
+            <Text
+              numberOfLines={1}
+              style={[
+                theme.typography.subheading,
+                { color: theme.colors.text, flex: 1 },
+              ]}
+            >
+              {title}
+            </Text>
+            {badge ? (
+              <View style={[styles.bentoBadge, { backgroundColor: accentBg }]}>
+                <Text style={[theme.typography.micro, { color: accentColor }]}>
+                  {badge}
+                </Text>
+              </View>
+            ) : null}
+          </View>
+          <Text
+            numberOfLines={1}
+            style={[
+              theme.typography.caption,
+              { color: theme.colors.textSecondary, marginTop: 3 },
+            ]}
+          >
+            {subtitle}
+          </Text>
+        </View>
+      </Pressable>
+    </Animated.View>
+  );
+}
+
 export function ProfileScreen() {
   const theme = useAppTheme();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const isWide = width > 720;
+  const isWide = width > 740;
   const dispatch = useAppDispatch();
   const user = useAppSelector((state) => state.auth.user);
   const favouriteItems = useAppSelector((state) => state.favourites.items);
@@ -51,6 +244,8 @@ export function ProfileScreen() {
   const [isEditingProfile, setIsEditingProfile] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
+  const [themeHovered, setThemeHovered] = useState(false);
+  const [editHovered, setEditHovered] = useState(false);
 
   const totalFavourites = favouriteOrder.length;
   const totalNotes = Object.values(favouriteItems).filter((item) =>
@@ -62,7 +257,7 @@ export function ProfileScreen() {
 
   const fullName = user
     ? `${user.firstName} ${user.lastName}`.trim() || user.username
-    : 'Lumora Reader';
+    : 'LUMORA Reader';
   const firstLetter = user
     ? (user.firstName?.trim()?.[0] || user.username.trim()?.[0] || 'L').toUpperCase()
     : 'L';
@@ -108,9 +303,9 @@ export function ProfileScreen() {
 
   const handleLogout = () => {
     confirmAction(
-      'Sign out of Lumora?',
+      'Sign out of LUMORA?',
       'You will be returned to the login screen. Your saved reading list stays intact.',
-      'Sign out',
+      'Sign Out',
       () => {
         void dispatch(logoutUser());
       }
@@ -119,69 +314,14 @@ export function ProfileScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: theme.colors.background }]}>
-      <View
-        style={[
-          styles.topBarWrap,
-          {
-            paddingTop: Math.max(insets.top, 14) + 8,
-            borderBottomColor: theme.colors.border,
-          },
-          isWide && styles.centered,
-        ]}
-      >
-        <View style={styles.topBar}>
-          <Text style={[theme.typography.title, { color: theme.colors.text }]}>
-            Profile
-          </Text>
-
-          <View style={styles.topActions}>
-            <Pressable
-              onPress={handleToggleTheme}
-              accessibilityRole="button"
-              accessibilityLabel={
-                theme.isDark ? 'Switch to light mode' : 'Switch to dark mode'
-              }
-              testID="profile-theme-toggle"
-              style={[
-                styles.circleBtn,
-                {
-                  backgroundColor: theme.colors.surface,
-                  borderColor: theme.colors.border,
-                },
-              ]}
-            >
-              <Feather
-                name={theme.isDark ? 'sun' : 'moon'}
-                size={17}
-                color={theme.colors.textSecondary}
-              />
-            </Pressable>
-
-            <Pressable
-              onPress={handleOpenEdit}
-              accessibilityRole="button"
-              accessibilityLabel={isEditingProfile ? 'Close edit profile' : 'Edit profile'}
-              testID="edit-profile-toggle"
-              style={[
-                styles.circleBtn,
-                {
-                  backgroundColor: isEditingProfile
-                    ? theme.colors.primary
-                    : theme.colors.surface,
-                  borderColor: isEditingProfile
-                    ? theme.colors.primary
-                    : theme.colors.border,
-                },
-              ]}
-            >
-              <Feather
-                name={isEditingProfile ? 'x' : 'edit-2'}
-                size={16}
-                color={isEditingProfile ? '#FFFFFF' : theme.colors.textSecondary}
-              />
-            </Pressable>
-          </View>
-        </View>
+      {/* Unified pastel sky-blue wave wash matching Login, Home, and Favourites */}
+      <View style={styles.topBackdropWrap} pointerEvents="none">
+        <Svg width="100%" height="156" viewBox="0 0 420 156" preserveAspectRatio="none">
+          <Path
+            d="M0 0 H420 V106 C340 144, 240 94, 152 126 C88 148, 36 134, 0 116 Z"
+            fill={theme.isDark ? '#0E1C36' : '#E6F2FF'}
+          />
+        </Svg>
       </View>
 
       <ScrollView
@@ -189,307 +329,347 @@ export function ProfileScreen() {
           styles.scrollContent,
           isWide && styles.centered,
           {
-            paddingBottom: Math.max(insets.bottom, 24) + 32,
-            paddingHorizontal: 16,
-            paddingTop: 18,
-            gap: 16,
+            paddingTop: Math.max(insets.top, 18) + 14,
+            paddingBottom: Math.max(insets.bottom, 28) + 40,
+            paddingHorizontal: theme.spacing.lg,
+            gap: 22,
           },
         ]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        {saveNotice ? (
-          <View
-            style={[
-              styles.noticeBanner,
-              {
-                backgroundColor: theme.colors.successSoft,
-                borderColor: theme.colors.success,
-              },
-            ]}
-          >
-            <Feather name="check-circle" size={16} color={theme.colors.success} />
+        {/* Airy Top Bar matching Home & Favourites */}
+        <View style={styles.topBar}>
+          <View>
+            <Text style={[theme.typography.title, { color: theme.colors.text }]}>
+              Profile
+            </Text>
             <Text
               style={[
-                theme.typography.captionBold,
-                { color: theme.colors.success, marginLeft: 8, flex: 1 },
+                theme.typography.caption,
+                { color: theme.colors.textSecondary, marginTop: 2 },
               ]}
             >
-              {saveNotice}
+              Your reading hub
             </Text>
+          </View>
+
+          <View style={styles.topActions}>
             <Pressable
-              onPress={() => setSaveNotice(null)}
-              accessibilityLabel="Dismiss notice"
-              hitSlop={10}
+              onPress={handleToggleTheme}
+              onHoverIn={() => setThemeHovered(true)}
+              onHoverOut={() => setThemeHovered(false)}
+              accessibilityRole="button"
+              accessibilityLabel={
+                theme.isDark ? 'Switch to light mode' : 'Switch to dark mode'
+              }
+              testID="profile-theme-toggle"
+              style={[
+                styles.circleActionBtn,
+                theme.shadows.subtle,
+                {
+                  backgroundColor: themeHovered
+                    ? theme.colors.primarySoft
+                    : theme.colors.surface,
+                  borderColor: themeHovered
+                    ? theme.colors.primary
+                    : theme.colors.border,
+                },
+              ]}
             >
-              <Feather name="x" size={15} color={theme.colors.success} />
+              <Feather
+                name={theme.isDark ? 'sun' : 'moon'}
+                size={18}
+                color={theme.colors.primary}
+              />
+            </Pressable>
+
+            <Pressable
+              onPress={handleOpenEdit}
+              onHoverIn={() => setEditHovered(true)}
+              onHoverOut={() => setEditHovered(false)}
+              accessibilityRole="button"
+              accessibilityLabel={isEditingProfile ? 'Close edit profile' : 'Edit profile'}
+              testID="edit-profile-toggle"
+              style={[
+                styles.circleActionBtn,
+                theme.shadows.subtle,
+                {
+                  backgroundColor: isEditingProfile
+                    ? theme.colors.primary
+                    : editHovered
+                      ? theme.colors.primarySoft
+                      : theme.colors.surface,
+                  borderColor:
+                    isEditingProfile || editHovered
+                      ? theme.colors.primary
+                      : theme.colors.border,
+                },
+              ]}
+            >
+              <Feather
+                name={isEditingProfile ? 'x' : 'edit-2'}
+                size={17}
+                color={isEditingProfile ? '#FFFFFF' : theme.colors.primary}
+              />
             </Pressable>
           </View>
-        ) : null}
+        </View>
 
-        {/* Clean Reader Identity + Inline Reading Summary Card */}
-        <View
-          style={[
-            styles.card,
-            theme.shadows.card,
-            {
-              backgroundColor: theme.colors.surface,
-              borderColor: theme.colors.border,
-              borderRadius: theme.radii.lg,
-            },
-          ]}
-        >
-          <View style={styles.identityRow}>
+        {saveNotice ? (
+          <FadeInView delay={20}>
             <View
               style={[
-                styles.avatarCircle,
-                { backgroundColor: theme.colors.primary },
+                styles.noticeBanner,
+                {
+                  backgroundColor: theme.colors.successSoft,
+                  borderColor: theme.colors.success,
+                  borderRadius: theme.radii.md,
+                },
               ]}
             >
-              <Text style={styles.avatarLetter}>{firstLetter}</Text>
-            </View>
-
-            <View style={styles.identityMeta}>
+              <Feather name="check-circle" size={17} color={theme.colors.success} />
               <Text
-                numberOfLines={1}
-                style={[theme.typography.title, { color: theme.colors.text }]}
+                style={[
+                  theme.typography.captionBold,
+                  { color: theme.colors.success, marginLeft: 8, flex: 1 },
+                ]}
               >
-                {fullName}
+                {saveNotice}
               </Text>
-              {user?.username ? (
-                <Text
-                  style={[
-                    theme.typography.captionBold,
-                    { color: theme.colors.primary, marginTop: 2 },
-                  ]}
-                >
-                  @{user.username}
-                </Text>
-              ) : null}
-              {user?.email ? (
-                <Text
-                  numberOfLines={1}
-                  style={[
-                    theme.typography.caption,
-                    { color: theme.colors.textSecondary, marginTop: 2 },
-                  ]}
-                >
-                  {user.email}
-                </Text>
-              ) : null}
+              <Pressable
+                onPress={() => setSaveNotice(null)}
+                accessibilityLabel="Dismiss notice"
+                hitSlop={10}
+              >
+                <Feather name="x" size={16} color={theme.colors.success} />
+              </Pressable>
             </View>
-          </View>
+          </FadeInView>
+        ) : null}
 
-          <Pressable
-            onPress={() => router.push('/(tabs)/favourites')}
-            accessibilityRole="button"
-            accessibilityLabel="Open reading list"
-            style={[
-              styles.statsStrip,
-              {
-                borderTopColor: theme.colors.border,
-                backgroundColor: theme.colors.surfaceElevated,
-              },
-            ]}
+        {/* Radiant Floating Reader Card (mirrors Home's Spotlight card rhythm!) */}
+        <FadeInView delay={30} style={theme.shadows.glow}>
+          <LinearGradient
+            colors={theme.colors.gradientHero}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={[styles.readerHeroCard, { borderRadius: theme.radii.xl }]}
           >
-            <View style={styles.statCell}>
-              <Text style={[theme.typography.heading, { color: theme.colors.text }]}>
-                {totalFavourites}
-              </Text>
-              <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
-                Saved
-              </Text>
+            <View style={styles.cardOrbTop} pointerEvents="none" />
+            <View style={styles.cardOrbBottom} pointerEvents="none" />
+
+            <View style={styles.readerRow}>
+              <View style={styles.avatarHalo}>
+                <View style={styles.avatarWhiteCircle}>
+                  <Text style={styles.avatarLetter}>{firstLetter}</Text>
+                </View>
+              </View>
+
+              <View style={styles.readerInfo}>
+                <Text numberOfLines={1} style={styles.readerName}>
+                  {fullName}
+                </Text>
+                {user?.username ? (
+                  <View
+                    style={[
+                      styles.glassHandlePill,
+                      {
+                        backgroundColor: theme.colors.glassBg,
+                        borderColor: theme.colors.glassBorder,
+                      },
+                    ]}
+                  >
+                    <Text style={styles.handleText}>@{user.username}</Text>
+                  </View>
+                ) : null}
+                {user?.email ? (
+                  <Text numberOfLines={1} style={styles.readerEmail}>
+                    {user.email}
+                  </Text>
+                ) : null}
+              </View>
             </View>
-
-            <View style={[styles.statDivider, { backgroundColor: theme.colors.border }]} />
-
-            <View style={styles.statCell}>
-              <Text style={[theme.typography.heading, { color: theme.colors.text }]}>
-                {totalNotes}
-              </Text>
-              <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
-                Notes
-              </Text>
-            </View>
-
-            <View style={[styles.statDivider, { backgroundColor: theme.colors.border }]} />
-
-            <View style={styles.statCell}>
-              <Text style={[theme.typography.heading, { color: theme.colors.text }]}>
-                {totalPhotos}
-              </Text>
-              <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
-                Photos
-              </Text>
-            </View>
-          </Pressable>
-        </View>
+          </LinearGradient>
+        </FadeInView>
 
         {/* Inline Edit Profile Drawer */}
         {isEditingProfile ? (
-          <View
-            style={[
-              styles.editCard,
-              theme.shadows.card,
-              {
-                backgroundColor: theme.colors.surface,
-                borderColor: theme.colors.borderStrong,
-                borderRadius: theme.radii.lg,
-              },
-            ]}
-          >
-            <Text
+          <FadeInView delay={30}>
+            <View
               style={[
-                theme.typography.heading,
-                { color: theme.colors.text, marginBottom: 14 },
+                styles.card,
+                theme.shadows.card,
+                {
+                  backgroundColor: theme.colors.surface,
+                  borderColor: theme.colors.primaryLight,
+                  borderRadius: theme.radii.xl,
+                  padding: theme.spacing.lg,
+                },
               ]}
             >
-              Edit profile
-            </Text>
-
-            <View style={{ gap: 12 }}>
-              <View style={styles.nameRow}>
-                <View style={styles.flex}>
-                  <Controller
-                    control={control}
-                    name="firstName"
-                    render={({ field: { onChange, onBlur, value } }) => (
-                      <Input
-                        compact
-                        label="First name"
-                        placeholder="First name"
-                        value={value}
-                        onBlur={onBlur}
-                        onChangeText={onChange}
-                        error={errors.firstName?.message}
-                      />
-                    )}
-                  />
+              <View style={styles.editHeaderRow}>
+                <View
+                  style={[
+                    styles.editIconBadge,
+                    { backgroundColor: theme.colors.primarySoft },
+                  ]}
+                >
+                  <Feather name="edit-2" size={16} color={theme.colors.primary} />
                 </View>
-                <View style={styles.flex}>
-                  <Controller
-                    control={control}
-                    name="lastName"
-                    render={({ field: { onChange, onBlur, value } }) => (
-                      <Input
-                        compact
-                        label="Last name"
-                        placeholder="Last name"
-                        value={value}
-                        onBlur={onBlur}
-                        onChangeText={onChange}
-                        error={errors.lastName?.message}
-                      />
-                    )}
-                  />
-                </View>
+                <Text
+                  style={[
+                    theme.typography.heading,
+                    { color: theme.colors.text, marginLeft: 10 },
+                  ]}
+                >
+                  Edit Profile
+                </Text>
               </View>
 
-              <Controller
-                control={control}
-                name="email"
-                render={({ field: { onChange, onBlur, value } }) => (
-                  <Input
-                    compact
-                    label="Email"
-                    leftIcon="mail"
-                    placeholder="you@example.com"
-                    keyboardType="email-address"
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    value={value}
-                    onBlur={onBlur}
-                    onChangeText={onChange}
-                    error={errors.email?.message}
-                  />
-                )}
-              />
+              <View style={{ gap: 12, marginTop: 14 }}>
+                <View style={styles.nameRow}>
+                  <View style={styles.flex}>
+                    <Controller
+                      control={control}
+                      name="firstName"
+                      render={({ field: { onChange, onBlur, value } }) => (
+                        <Input
+                          compact
+                          label="First Name"
+                          placeholder="First name"
+                          value={value}
+                          onBlur={onBlur}
+                          onChangeText={onChange}
+                          error={errors.firstName?.message}
+                        />
+                      )}
+                    />
+                  </View>
+                  <View style={styles.flex}>
+                    <Controller
+                      control={control}
+                      name="lastName"
+                      render={({ field: { onChange, onBlur, value } }) => (
+                        <Input
+                          compact
+                          label="Last Name"
+                          placeholder="Last name"
+                          value={value}
+                          onBlur={onBlur}
+                          onChangeText={onChange}
+                          error={errors.lastName?.message}
+                        />
+                      )}
+                    />
+                  </View>
+                </View>
 
-              <View style={styles.editBtnRow}>
-                <Button
-                  label="Cancel"
-                  variant="outline"
-                  onPress={() => setIsEditingProfile(false)}
-                  style={styles.flex}
+                <Controller
+                  control={control}
+                  name="email"
+                  render={({ field: { onChange, onBlur, value } }) => (
+                    <Input
+                      compact
+                      label="Email Address"
+                      leftIcon="mail"
+                      placeholder="you@example.com"
+                      keyboardType="email-address"
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      value={value}
+                      onBlur={onBlur}
+                      onChangeText={onChange}
+                      error={errors.email?.message}
+                    />
+                  )}
                 />
-                <Button
-                  label="Save"
-                  icon="check"
-                  loading={savingProfile}
-                  onPress={handleSubmit(handleSaveProfile)}
-                  style={styles.flex}
-                  testID="save-profile-button"
-                />
+
+                <View style={styles.editBtnRow}>
+                  <Button
+                    label="Cancel"
+                    variant="outline"
+                    onPress={() => setIsEditingProfile(false)}
+                    style={styles.flex}
+                  />
+                  <Button
+                    label="Save Changes"
+                    icon="check"
+                    loading={savingProfile}
+                    onPress={handleSubmit(handleSaveProfile)}
+                    style={styles.flex}
+                    testID="save-profile-button"
+                  />
+                </View>
               </View>
             </View>
-          </View>
+          </FadeInView>
         ) : null}
 
-        {/* Two Clean Side-by-Side Navigation Cards */}
-        <View style={styles.shortcutRow}>
-          <Pressable
-            onPress={() => router.push('/(tabs)/favourites')}
-            accessibilityRole="button"
-            style={({ pressed }) => [
-              styles.shortcutCard,
-              theme.shadows.subtle,
-              {
-                backgroundColor: theme.colors.surface,
-                borderColor: theme.colors.border,
-                borderRadius: theme.radii.lg,
-                opacity: pressed ? 0.9 : 1,
-              },
-            ]}
-          >
-            <View style={styles.shortcutTop}>
-              <Feather name="bookmark" size={19} color={theme.colors.primary} />
-              <Feather name="chevron-right" size={17} color={theme.colors.textMuted} />
-            </View>
-            <Text style={[theme.typography.subheading, { color: theme.colors.text }]}>
-              Reading list
-            </Text>
-            <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
-              {totalFavourites} saved
-            </Text>
-          </Pressable>
+        {/* 3 Crisp Floating Stat Cards */}
+        <FadeInView delay={70}>
+          <View style={styles.statsRow}>
+            <FloatingStatCard
+              icon="bookmark"
+              label="Saved"
+              value={totalFavourites}
+              tintColor="#2563EB"
+              tintBg={theme.isDark ? '#12294D' : '#DBEAFE'}
+              onPress={() => router.push('/(tabs)/favourites')}
+            />
+            <FloatingStatCard
+              icon="edit-3"
+              label="Notes"
+              value={totalNotes}
+              tintColor="#0284C7"
+              tintBg={theme.isDark ? '#0D2F45' : '#E0F2FE'}
+              onPress={() => router.push('/(tabs)/favourites')}
+            />
+            <FloatingStatCard
+              icon="camera"
+              label="Photos"
+              value={totalPhotos}
+              tintColor="#4F46E5"
+              tintBg={theme.isDark ? '#1E1E4A' : '#E0E7FF'}
+              onPress={() => router.push('/(tabs)/favourites')}
+            />
+          </View>
+        </FadeInView>
 
-          <Pressable
-            onPress={() => router.push('/(tabs)')}
-            accessibilityRole="button"
-            style={({ pressed }) => [
-              styles.shortcutCard,
-              theme.shadows.subtle,
-              {
-                backgroundColor: theme.colors.surface,
-                borderColor: theme.colors.border,
-                borderRadius: theme.radii.lg,
-                opacity: pressed ? 0.9 : 1,
-              },
-            ]}
-          >
-            <View style={styles.shortcutTop}>
-              <Feather name="compass" size={19} color={theme.colors.primary} />
-              <Feather name="chevron-right" size={17} color={theme.colors.textMuted} />
-            </View>
-            <Text style={[theme.typography.subheading, { color: theme.colors.text }]}>
-              Discover
-            </Text>
-            <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
-              Browse genres
-            </Text>
-          </Pressable>
-        </View>
+        {/* Modern Side-by-Side Bento Shortcut Cards */}
+        <FadeInView delay={110}>
+          <View style={styles.bentoGrid}>
+            <BentoShortcutCard
+              icon="bookmark"
+              title="Reading List"
+              subtitle="Notes & saved books"
+              badge={totalFavourites > 0 ? String(totalFavourites) : undefined}
+              accentBg={theme.isDark ? '#12294D' : '#DBEAFE'}
+              accentColor="#2563EB"
+              onPress={() => router.push('/(tabs)/favourites')}
+            />
+            <BentoShortcutCard
+              icon="compass"
+              title="Explore"
+              subtitle="Discover new genres"
+              accentBg={theme.isDark ? '#0D2F45' : '#E0F2FE'}
+              accentColor="#0284C7"
+              onPress={() => router.push('/(tabs)')}
+            />
+          </View>
+        </FadeInView>
 
-        <View style={{ marginTop: 8 }}>
+        {/* Sign Out */}
+        <FadeInView delay={150} style={{ marginTop: 8 }}>
           <Button
-            label="Sign out"
+            label="Sign Out"
             icon="log-out"
             variant="danger"
             onPress={handleLogout}
             fullWidth
             testID="profile-logout-button"
           />
-        </View>
+        </FadeInView>
       </ScrollView>
     </View>
   );
@@ -501,17 +681,22 @@ const styles = StyleSheet.create({
   },
   screen: {
     flex: 1,
+    position: 'relative',
+  },
+  topBackdropWrap: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 156,
+  },
+  scrollContent: {
+    flexGrow: 1,
   },
   centered: {
-    maxWidth: 680,
+    maxWidth: 740,
     width: '100%',
     alignSelf: 'center',
-  },
-  topBarWrap: {
-    width: '100%',
-    borderBottomWidth: 1,
-    paddingHorizontal: 16,
-    paddingBottom: 12,
   },
   topBar: {
     flexDirection: 'row',
@@ -523,68 +708,131 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
   },
-  circleBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+  circleActionBtn: {
+    width: 46,
+    height: 46,
+    borderRadius: 23,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  scrollContent: {
-    flexGrow: 1,
   },
   noticeBanner: {
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
-    borderRadius: 10,
     paddingHorizontal: 14,
     paddingVertical: 11,
   },
-  card: {
-    borderWidth: 1,
+  readerHeroCard: {
+    padding: 24,
     overflow: 'hidden',
+    position: 'relative',
+    gap: 20,
   },
-  identityRow: {
+  cardOrbTop: {
+    position: 'absolute',
+    width: 170,
+    height: 170,
+    borderRadius: 85,
+    backgroundColor: 'rgba(255, 255, 255, 0.13)',
+    top: -65,
+    right: -45,
+  },
+  cardOrbBottom: {
+    position: 'absolute',
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    bottom: -45,
+    left: 30,
+  },
+  readerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 20,
   },
-  avatarCircle: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
+  avatarHalo: {
+    width: 76,
+    height: 76,
+    borderRadius: 38,
+    backgroundColor: 'rgba(255, 255, 255, 0.22)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarWhiteCircle: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
   },
   avatarLetter: {
-    color: '#FFFFFF',
-    fontSize: 25,
-    fontWeight: '700',
+    color: '#2563EB',
+    fontSize: 28,
+    fontWeight: '800',
   },
-  identityMeta: {
+  readerInfo: {
     flex: 1,
     marginLeft: 16,
+    alignItems: 'flex-start',
   },
-  statsStrip: {
+  readerName: {
+    color: '#FFFFFF',
+    fontSize: 22,
+    fontWeight: '800',
+    letterSpacing: -0.3,
+  },
+  glassHandlePill: {
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: 999,
+    borderWidth: 1,
+    marginTop: 4,
+  },
+  handleText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  readerEmail: {
+    color: 'rgba(255, 255, 255, 0.88)',
+    fontSize: 13,
+    marginTop: 4,
+  },
+  statsRow: {
+    flexDirection: 'row',
+    gap: 14,
+  },
+  statWrap: {
+    flex: 1,
+  },
+  statCard: {
+    borderWidth: 1,
+    alignItems: 'center',
+    paddingVertical: 18,
+    paddingHorizontal: 10,
+  },
+  statIconCircle: {
+    width: 40,
+    height: 40,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  card: {
+    borderWidth: 1.5,
+  },
+  editHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderTopWidth: 1,
-    paddingVertical: 14,
   },
-  statCell: {
-    flex: 1,
+  editIconBadge: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
     alignItems: 'center',
-    gap: 2,
-  },
-  statDivider: {
-    width: 1,
-    height: 26,
-  },
-  editCard: {
-    borderWidth: 1,
-    padding: 18,
+    justifyContent: 'center',
   },
   nameRow: {
     flexDirection: 'row',
@@ -595,20 +843,49 @@ const styles = StyleSheet.create({
     gap: 10,
     marginTop: 4,
   },
-  shortcutRow: {
+  bentoGrid: {
     flexDirection: 'row',
-    gap: 12,
+    gap: 14,
   },
-  shortcutCard: {
+  bentoWrap: {
     flex: 1,
-    borderWidth: 1,
-    padding: 16,
-    gap: 6,
   },
-  shortcutTop: {
+  bentoCard: {
+    borderWidth: 1,
+    padding: 18,
+    minHeight: 142,
+    justifyContent: 'space-between',
+  },
+  bentoTopRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 8,
+  },
+  bentoIconCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bentoArrowCircle: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bentoBottom: {
+    marginTop: 14,
+  },
+  bentoTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  bentoBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 999,
   },
 });
