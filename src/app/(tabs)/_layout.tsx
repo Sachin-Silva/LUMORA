@@ -1,6 +1,13 @@
 import Feather from '@expo/vector-icons/Feather';
 import { Tabs } from 'expo-router';
-import { Platform, StyleSheet, View } from 'react-native';
+import { useEffect } from 'react';
+import { Platform, StyleSheet } from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withSpring,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAppTheme } from '@/theme/useAppTheme';
@@ -17,17 +24,40 @@ function TabIconBadge({
   size: number;
 }) {
   const theme = useAppTheme();
+  const scale = useSharedValue(focused ? 1 : 0.94);
+  const translateY = useSharedValue(focused ? -1 : 0);
+
+  useEffect(() => {
+    if (focused) {
+      scale.set(
+        withSequence(
+          withSpring(1.12, { damping: 10, stiffness: 320 }),
+          withSpring(1, { damping: 14, stiffness: 280 })
+        )
+      );
+      translateY.set(withSpring(-1.5, { damping: 14, stiffness: 300 }));
+    } else {
+      scale.set(withSpring(0.94, { damping: 14, stiffness: 280 }));
+      translateY.set(withSpring(0, { damping: 14, stiffness: 280 }));
+    }
+  }, [focused, scale, translateY]);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }, { translateY: translateY.value }],
+  }));
+
   return (
-    <View
+    <Animated.View
       style={[
         styles.iconPill,
+        animatedStyle,
         focused && {
           backgroundColor: theme.colors.primarySoft,
         },
       ]}
     >
       <Feather name={name} size={size - 3} color={color} />
-    </View>
+    </Animated.View>
   );
 }
 
@@ -40,6 +70,8 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
+        animation: 'shift',
+        tabBarHideOnKeyboard: true,
         tabBarActiveTintColor: theme.colors.primary,
         tabBarInactiveTintColor: theme.colors.textMuted,
         tabBarStyle: {

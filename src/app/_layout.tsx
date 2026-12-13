@@ -66,19 +66,40 @@ function RootNavigator() {
   return (
     <ThemeProvider value={navigationTheme}>
       <StatusBar style={theme.isDark ? 'light' : 'dark'} />
-      <Stack screenOptions={{ headerShown: false }}>
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          animation: 'fade',
+          animationDuration: 240,
+        }}
+      >
         <Stack.Protected guard={isAuthenticated}>
-          <Stack.Screen name="(tabs)" />
+          <Stack.Screen
+            name="(tabs)"
+            options={{
+              animation: 'fade',
+              animationDuration: 260,
+            }}
+          />
           <Stack.Screen
             name="book/[id]"
             options={{
               headerShown: false,
               animation: 'slide_from_right',
+              animationDuration: 280,
+              gestureEnabled: true,
+              fullScreenGestureEnabled: true,
             }}
           />
         </Stack.Protected>
         <Stack.Protected guard={!isAuthenticated}>
-          <Stack.Screen name="(auth)" />
+          <Stack.Screen
+            name="(auth)"
+            options={{
+              animation: 'fade',
+              animationDuration: 260,
+            }}
+          />
         </Stack.Protected>
       </Stack>
     </ThemeProvider>
