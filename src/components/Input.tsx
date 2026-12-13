@@ -97,28 +97,16 @@ export function Input({
           ]}
         >
           {leftIcon ? (
-            <View
-              style={[
-                styles.iconPill,
-                {
-                  backgroundColor: focused
-                    ? theme.colors.primarySoft
-                    : hovered
-                      ? theme.colors.surfaceElevated
-                      : theme.colors.primarySoft,
-                  borderRadius: theme.radii.sm,
-                },
-              ]}
-            >
+            <View style={styles.iconPill}>
               <Feather
                 name={leftIcon}
-                size={17}
+                size={18}
                 color={
                   error
                     ? theme.colors.danger
                     : focused
                       ? theme.colors.primary
-                      : theme.colors.accent
+                      : theme.colors.primary
                 }
               />
             </View>

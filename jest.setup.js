@@ -28,6 +28,22 @@ jest.mock('expo-linear-gradient', () => {
   };
 });
 
+jest.mock('react-native-svg', () => {
+  const React = require('react');
+  const { View } = require('react-native');
+  const MockSvg = (props) => React.createElement(View, props);
+  return {
+    __esModule: true,
+    default: MockSvg,
+    Svg: MockSvg,
+    Path: MockSvg,
+    Circle: MockSvg,
+    Defs: MockSvg,
+    LinearGradient: MockSvg,
+    Stop: MockSvg,
+  };
+});
+
 jest.mock('@expo/vector-icons/Feather', () => {
   const React = require('react');
   const { Text } = require('react-native');
