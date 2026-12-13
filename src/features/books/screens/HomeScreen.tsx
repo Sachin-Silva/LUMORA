@@ -22,7 +22,6 @@ import { toggleFavourite } from '@/features/favourites/favourites.slice';
 import type { BookSummary } from '@/features/favourites/favourites.types';
 import { navigateToBookDetails } from '@/navigation/routes';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
-import { setPersistedThemeMode } from '@/theme/theme.slice';
 import { useAppTheme } from '@/theme/useAppTheme';
 import { useGetBooksBySubjectQuery, useSearchBooksQuery } from '../books.api';
 import { BOOK_CATEGORIES, type BookCategory } from '../books.types';
@@ -46,7 +45,6 @@ export function HomeScreen() {
   const dispatch = useAppDispatch();
   const user = useAppSelector((state) => state.auth.user);
   const favouriteItems = useAppSelector((state) => state.favourites.items);
-  const favouriteCount = useAppSelector((state) => state.favourites.order.length);
 
   const [selectedCategory, setSelectedCategory] = useState<BookCategory>(
     BOOK_CATEGORIES[0]
@@ -54,7 +52,6 @@ export function HomeScreen() {
   const [searchInput, setSearchInput] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
-  const [themeHovered, setThemeHovered] = useState(false);
 
   useEffect(() => {
     const trimmed = searchInput.trim();
@@ -102,10 +99,6 @@ export function HomeScreen() {
   const handleClearSearch = () => {
     setSearchInput('');
     setDebouncedQuery('');
-  };
-
-  const handleToggleTheme = () => {
-    void dispatch(setPersistedThemeMode(theme.isDark ? 'light' : 'dark'));
   };
 
   const displayName = user
@@ -168,16 +161,12 @@ export function HomeScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: theme.colors.background }]}>
-      {/* Sculpted Sky-Blue Top Wave Backdrop matching Login/Sign Up */}
+      {/* Subtle airy sky-blue top wave wash */}
       <View style={styles.topBackdropWrap} pointerEvents="none">
-        <Svg width="100%" height="210" viewBox="0 0 420 210" preserveAspectRatio="none">
+        <Svg width="100%" height="156" viewBox="0 0 420 156" preserveAspectRatio="none">
           <Path
-            d="M0 0 H420 V138 C340 184, 240 124, 152 162 C88 188, 36 172, 0 150 Z"
-            fill={theme.isDark ? '#102242' : '#DCEEFF'}
-          />
-          <Path
-            d="M170 0 H420 V98 C355 132, 280 98, 214 118 C184 126, 170 94, 170 0 Z"
-            fill={theme.isDark ? 'rgba(56, 189, 248, 0.14)' : 'rgba(56, 189, 248, 0.22)'}
+            d="M0 0 H420 V106 C340 144, 240 94, 152 126 C88 148, 36 134, 0 116 Z"
+            fill={theme.isDark ? '#0E1C36' : '#E6F2FF'}
           />
         </Svg>
       </View>
@@ -186,22 +175,22 @@ export function HomeScreen() {
         edges={['top']}
         style={[styles.topSafe, isWide && styles.centeredContainer]}
       >
-        {/* Clean Editorial Top Row: Brand + Time-Aware Greeting + Theme & Profile Controls */}
+        {/* Airy, uncluttered top header: Greeting + Name + Single Avatar */}
         <View style={[styles.headerRow, { paddingHorizontal: theme.spacing.md }]}>
           <View style={styles.greetingCol}>
             <View style={styles.brandRow}>
-              <LumoraLogo size={20} variant={theme.isDark ? 'white' : 'brand'} />
+              <LumoraLogo size={18} variant={theme.isDark ? 'white' : 'brand'} />
               <Text
                 style={[
-                  theme.typography.micro,
+                  theme.typography.caption,
                   {
-                    color: theme.colors.primary,
-                    letterSpacing: 1.2,
+                    color: theme.colors.textSecondary,
                     marginLeft: 6,
+                    fontWeight: '500',
                   },
                 ]}
               >
-                {greeting.toUpperCase()}
+                {greeting}
               </Text>
             </View>
             <Text
@@ -215,85 +204,30 @@ export function HomeScreen() {
             </Text>
           </View>
 
-          <View style={styles.headerActions}>
-            {/* Fitts's Law: 48dp touch targets for Saved shortcut, Theme toggle, and Profile */}
-            <Pressable
-              onPress={() => router.push('/(tabs)/favourites')}
-              accessibilityRole="button"
-              accessibilityLabel={`Open Reading List, ${favouriteCount} saved books`}
-              style={[
-                styles.savedPillBtn,
-                theme.shadows.subtle,
-                {
-                  backgroundColor: theme.colors.surface,
-                  borderColor: theme.colors.border,
-                },
-              ]}
-            >
-              <Feather name="bookmark" size={16} color={theme.colors.primary} />
-              <Text
-                style={[
-                  theme.typography.captionBold,
-                  { color: theme.colors.text, marginLeft: 5 },
-                ]}
-              >
-                {favouriteCount}
-              </Text>
-            </Pressable>
-
-            <Pressable
-              onPress={handleToggleTheme}
-              onHoverIn={() => setThemeHovered(true)}
-              onHoverOut={() => setThemeHovered(false)}
-              accessibilityRole="button"
-              accessibilityLabel={
-                theme.isDark ? 'Switch to light mode' : 'Switch to dark mode'
-              }
-              style={[
-                styles.circleActionBtn,
-                theme.shadows.subtle,
-                {
-                  backgroundColor: themeHovered
-                    ? theme.colors.primarySoft
-                    : theme.colors.surface,
-                  borderColor: themeHovered
-                    ? theme.colors.primary
-                    : theme.colors.border,
-                },
-              ]}
-            >
-              <Feather
-                name={theme.isDark ? 'sun' : 'moon'}
-                size={18}
-                color={theme.colors.primary}
-              />
-            </Pressable>
-
-            <Pressable
-              onPress={() => router.push('/(tabs)/profile')}
-              accessibilityRole="button"
-              accessibilityLabel="Open profile"
-              style={[
-                styles.avatarBtn,
-                theme.shadows.subtle,
-                {
-                  backgroundColor: theme.colors.primary,
-                },
-              ]}
-            >
-              <Text style={[theme.typography.captionBold, { color: '#FFFFFF' }]}>
-                {initials}
-              </Text>
-            </Pressable>
-          </View>
+          <Pressable
+            onPress={() => router.push('/(tabs)/profile')}
+            accessibilityRole="button"
+            accessibilityLabel="Open profile"
+            style={[
+              styles.avatarBtn,
+              theme.shadows.subtle,
+              {
+                backgroundColor: theme.colors.primary,
+              },
+            ]}
+          >
+            <Text style={[theme.typography.captionBold, { color: '#FFFFFF' }]}>
+              {initials}
+            </Text>
+          </Pressable>
         </View>
 
-        {/* Elevated Search Bar (Fitts's Law: generous 54dp height + clear focus glow) */}
+        {/* Airy Elevated Search Bar */}
         <View
           style={{
             paddingHorizontal: theme.spacing.md,
-            marginTop: theme.spacing.sm,
-            marginBottom: theme.spacing.xs,
+            marginTop: theme.spacing.md,
+            marginBottom: theme.spacing.sm,
           }}
         >
           <View
@@ -474,7 +408,7 @@ const styles = StyleSheet.create({
     top: 0,
     left: 0,
     right: 0,
-    height: 210,
+    height: 156,
   },
   centeredContainer: {
     maxWidth: 1060,
@@ -483,7 +417,7 @@ const styles = StyleSheet.create({
   },
   topSafe: {
     width: '100%',
-    paddingTop: 8,
+    paddingTop: 14,
   },
   headerRow: {
     flexDirection: 'row',
@@ -498,32 +432,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
-  headerActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  savedPillBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 46,
-    paddingHorizontal: 12,
-    borderRadius: 15,
-    borderWidth: 1,
-  },
-  circleActionBtn: {
-    width: 46,
-    height: 46,
-    borderRadius: 15,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   avatarBtn: {
     width: 46,
     height: 46,
-    borderRadius: 15,
+    borderRadius: 23,
     alignItems: 'center',
     justifyContent: 'center',
   },
