@@ -2,7 +2,7 @@ import Feather from '@expo/vector-icons/Feather';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Link, router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import {
   KeyboardAvoidingView,
@@ -14,6 +14,13 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+} from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
@@ -28,10 +35,27 @@ import { setRegistrationNotice } from '../auth.slice';
 export function RegisterScreen() {
   const theme = useAppTheme();
   const { width } = useWindowDimensions();
-  const isWide = width > 520;
+  const isDesktop = width >= 640;
   const dispatch = useAppDispatch();
   const [registerUser, { isLoading }] = useRegisterMutation();
   const [serverError, setServerError] = useState<string | null>(null);
+  const [signinHovered, setSigninHovered] = useState(false);
+
+  const waveShift = useSharedValue(0);
+
+  useEffect(() => {
+    waveShift.set(
+      withRepeat(
+        withTiming(10, { duration: 3600, easing: Easing.inOut(Easing.ease) }),
+        -1,
+        true
+      )
+    );
+  }, [waveShift]);
+
+  const waveAnimatedStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: waveShift.value }],
+  }));
 
   const {
     control,
@@ -62,7 +86,7 @@ export function RegisterScreen() {
 
       dispatch(
         setRegistrationNotice(
-          `Account created for ${created.firstName} (@${created.username}). DummyJSON simulates registration — sign in below with the demo account (emilys / emilyspass).`
+          `Account created for ${created.firstName} (@${created.username}). DummyJSON simulates registration — tap Emily or Michael below to sign in.`
         )
       );
       router.replace('/login');
@@ -72,244 +96,261 @@ export function RegisterScreen() {
   };
 
   return (
-    <View style={[styles.flex, { backgroundColor: theme.colors.background }]}>
+    <LinearGradient
+      colors={
+        isDesktop
+          ? theme.colors.gradientSoft
+          : [theme.colors.surface, theme.colors.surface]
+      }
+      style={styles.flex}
+    >
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.flex}
       >
         <ScrollView
-          contentContainerStyle={styles.scrollContent}
+          contentContainerStyle={[
+            styles.scrollContent,
+            isDesktop && styles.desktopScrollContent,
+          ]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <LinearGradient
-            colors={theme.colors.gradientHero}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.heroBanner}
-          >
-            <View style={[styles.orb, styles.orbTopRight]} />
-            <SafeAreaView edges={['top']} style={[styles.heroInner, isWide && styles.wideBody]}>
-              <View style={styles.headerRow}>
-                <Pressable
-                  onPress={() => router.back()}
-                  accessibilityRole="button"
-                  accessibilityLabel="Back to login"
-                  style={[
-                    styles.backBtn,
-                    {
-                      backgroundColor: theme.colors.glassBg,
-                      borderColor: theme.colors.glassBorder,
-                    },
-                  ]}
-                >
-                  <Feather name="arrow-left" size={20} color="#FFFFFF" />
-                </Pressable>
-                <View style={{ marginLeft: theme.spacing.sm, flex: 1 }}>
-                  <Text style={[theme.typography.title, { color: '#FFFFFF' }]}>
-                    Create Account
-                  </Text>
-                  <Text
-                    style={[
-                      theme.typography.caption,
-                      { color: 'rgba(255, 255, 255, 0.88)', marginTop: 2 },
-                    ]}
-                  >
-                    Join LUMORA to discover books and save reading notes
-                  </Text>
-                </View>
-              </View>
-            </SafeAreaView>
-          </LinearGradient>
-
           <View
             style={[
-              styles.bodyContainer,
-              isWide && styles.wideBody,
-              { paddingHorizontal: theme.spacing.lg },
+              styles.shell,
+              isDesktop && [
+                styles.desktopFrame,
+                theme.shadows.card,
+                { borderColor: theme.colors.border },
+              ],
+              { backgroundColor: theme.colors.surface },
             ]}
           >
-            <FadeInView delay={80}>
-              <View
-                style={[
-                  styles.card,
-                  theme.shadows.card,
-                  {
-                    backgroundColor: theme.colors.surface,
-                    borderColor: theme.colors.border,
-                    borderRadius: theme.radii.xl,
-                    padding: theme.spacing.xl,
-                  },
-                ]}
-              >
-                {serverError ? (
-                  <View
+            <LinearGradient
+              colors={theme.colors.gradientHero}
+              start={{ x: 0.1, y: 0 }}
+              end={{ x: 0.9, y: 1 }}
+              style={styles.heroBanner}
+            >
+              <Animated.View style={[styles.waveBlobOne, waveAnimatedStyle]} />
+              <View style={styles.waveBlobTwo} />
+
+              <SafeAreaView edges={isDesktop ? [] : ['top']} style={styles.heroInner}>
+                <View style={styles.headerRow}>
+                  <Pressable
+                    onPress={() => router.back()}
+                    accessibilityRole="button"
+                    accessibilityLabel="Back to login"
                     style={[
-                      styles.banner,
+                      styles.backBtn,
                       {
-                        backgroundColor: theme.colors.dangerSoft,
-                        borderColor: theme.colors.danger,
-                        borderRadius: theme.radii.md,
-                        padding: theme.spacing.sm,
-                        marginBottom: theme.spacing.md,
+                        backgroundColor: theme.colors.glassBg,
+                        borderColor: theme.colors.glassBorder,
                       },
                     ]}
                   >
-                    <Feather name="alert-triangle" size={18} color={theme.colors.danger} />
-                    <Text
-                      style={[
-                        theme.typography.caption,
-                        { color: theme.colors.danger, marginLeft: theme.spacing.xs, flex: 1 },
-                      ]}
-                    >
-                      {serverError}
+                    <Feather name="arrow-left" size={20} color="#FFFFFF" />
+                  </Pressable>
+                  <View style={{ marginLeft: theme.spacing.sm, flex: 1 }}>
+                    <Text style={[theme.typography.title, { color: '#FFFFFF' }]}>
+                      Create Account
+                    </Text>
+                    <Text style={styles.heroSubtitle}>
+                      Start your personal reading shelf on LUMORA
                     </Text>
                   </View>
-                ) : null}
+                </View>
+              </SafeAreaView>
 
-                <View style={{ gap: theme.spacing.md }}>
-                  <View style={styles.nameRow}>
-                    <View style={styles.flex}>
-                      <Controller
-                        control={control}
-                        name="firstName"
-                        render={({ field: { onChange, onBlur, value } }) => (
-                          <Input
-                            label="First Name"
-                            placeholder="Emily"
-                            value={value}
-                            onBlur={onBlur}
-                            onChangeText={onChange}
-                            error={errors.firstName?.message}
-                          />
-                        )}
-                      />
-                    </View>
-                    <View style={styles.flex}>
-                      <Controller
-                        control={control}
-                        name="lastName"
-                        render={({ field: { onChange, onBlur, value } }) => (
-                          <Input
-                            label="Last Name"
-                            placeholder="Johnson"
-                            value={value}
-                            onBlur={onBlur}
-                            onChangeText={onChange}
-                            error={errors.lastName?.message}
-                          />
-                        )}
-                      />
-                    </View>
+              <View
+                style={[
+                  styles.waveCutout,
+                  { backgroundColor: theme.colors.surface },
+                ]}
+              />
+            </LinearGradient>
+
+            <View
+              style={[
+                styles.formSheet,
+                {
+                  backgroundColor: theme.colors.surface,
+                  paddingHorizontal: theme.spacing.xl,
+                },
+              ]}
+            >
+              {serverError ? (
+                <View
+                  style={[
+                    styles.banner,
+                    {
+                      backgroundColor: theme.colors.dangerSoft,
+                      borderColor: theme.colors.danger,
+                      borderRadius: theme.radii.md,
+                      padding: theme.spacing.sm,
+                      marginBottom: theme.spacing.md,
+                    },
+                  ]}
+                >
+                  <Feather name="alert-triangle" size={18} color={theme.colors.danger} />
+                  <Text
+                    style={[
+                      theme.typography.caption,
+                      { color: theme.colors.danger, marginLeft: theme.spacing.xs, flex: 1 },
+                    ]}
+                  >
+                    {serverError}
+                  </Text>
+                </View>
+              ) : null}
+
+              <FadeInView delay={60} style={{ gap: theme.spacing.md }}>
+                <View style={styles.nameRow}>
+                  <View style={styles.flex}>
+                    <Controller
+                      control={control}
+                      name="firstName"
+                      render={({ field: { onChange, onBlur, value } }) => (
+                        <Input
+                          placeholder="First name"
+                          value={value}
+                          onBlur={onBlur}
+                          onChangeText={onChange}
+                          error={errors.firstName?.message}
+                        />
+                      )}
+                    />
                   </View>
-
-                  <Controller
-                    control={control}
-                    name="username"
-                    render={({ field: { onChange, onBlur, value } }) => (
-                      <Input
-                        label="Username"
-                        leftIcon="at-sign"
-                        placeholder="reader_name"
-                        autoCapitalize="none"
-                        autoCorrect={false}
-                        value={value}
-                        onBlur={onBlur}
-                        onChangeText={onChange}
-                        error={errors.username?.message}
-                      />
-                    )}
-                  />
-
-                  <Controller
-                    control={control}
-                    name="email"
-                    render={({ field: { onChange, onBlur, value } }) => (
-                      <Input
-                        label="Email"
-                        leftIcon="mail"
-                        placeholder="you@example.com"
-                        keyboardType="email-address"
-                        autoCapitalize="none"
-                        autoCorrect={false}
-                        value={value}
-                        onBlur={onBlur}
-                        onChangeText={onChange}
-                        error={errors.email?.message}
-                      />
-                    )}
-                  />
-
-                  <Controller
-                    control={control}
-                    name="password"
-                    render={({ field: { onChange, onBlur, value } }) => (
-                      <Input
-                        label="Password"
-                        leftIcon="lock"
-                        placeholder="Min 8 chars, letters & numbers"
-                        isPassword
-                        autoCapitalize="none"
-                        value={value}
-                        onBlur={onBlur}
-                        onChangeText={onChange}
-                        error={errors.password?.message}
-                      />
-                    )}
-                  />
-
-                  <Controller
-                    control={control}
-                    name="confirmPassword"
-                    render={({ field: { onChange, onBlur, value } }) => (
-                      <Input
-                        label="Confirm Password"
-                        leftIcon="shield"
-                        placeholder="Re-enter your password"
-                        isPassword
-                        autoCapitalize="none"
-                        value={value}
-                        onBlur={onBlur}
-                        onChangeText={onChange}
-                        error={errors.confirmPassword?.message}
-                      />
-                    )}
-                  />
-
-                  <View style={{ marginTop: 4 }}>
-                    <Button
-                      label="Create Account"
-                      icon="user-plus"
-                      onPress={handleSubmit(onSubmit)}
-                      loading={isLoading}
-                      fullWidth
+                  <View style={styles.flex}>
+                    <Controller
+                      control={control}
+                      name="lastName"
+                      render={({ field: { onChange, onBlur, value } }) => (
+                        <Input
+                          placeholder="Last name"
+                          value={value}
+                          onBlur={onBlur}
+                          onChangeText={onChange}
+                          error={errors.lastName?.message}
+                        />
+                      )}
                     />
                   </View>
                 </View>
-              </View>
-            </FadeInView>
 
-            <View style={[styles.footerRow, { marginTop: theme.spacing.lg }]}>
-              <Text style={[theme.typography.body, { color: theme.colors.textSecondary }]}>
-                Already have an account?{' '}
-              </Text>
-              <Link href="/login" asChild>
-                <Pressable style={styles.linkTouch}>
-                  <Text
-                    style={[
-                      theme.typography.bodyMedium,
-                      { color: theme.colors.primary, fontWeight: '700' },
-                    ]}
+                <Controller
+                  control={control}
+                  name="username"
+                  render={({ field: { onChange, onBlur, value } }) => (
+                    <Input
+                      leftIcon="at-sign"
+                      placeholder="Username"
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      value={value}
+                      onBlur={onBlur}
+                      onChangeText={onChange}
+                      error={errors.username?.message}
+                    />
+                  )}
+                />
+
+                <Controller
+                  control={control}
+                  name="email"
+                  render={({ field: { onChange, onBlur, value } }) => (
+                    <Input
+                      leftIcon="mail"
+                      placeholder="Email address"
+                      keyboardType="email-address"
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      value={value}
+                      onBlur={onBlur}
+                      onChangeText={onChange}
+                      error={errors.email?.message}
+                    />
+                  )}
+                />
+
+                <Controller
+                  control={control}
+                  name="password"
+                  render={({ field: { onChange, onBlur, value } }) => (
+                    <Input
+                      leftIcon="lock"
+                      placeholder="Password (min 8 chars + number)"
+                      isPassword
+                      autoCapitalize="none"
+                      value={value}
+                      onBlur={onBlur}
+                      onChangeText={onChange}
+                      error={errors.password?.message}
+                    />
+                  )}
+                />
+
+                <Controller
+                  control={control}
+                  name="confirmPassword"
+                  render={({ field: { onChange, onBlur, value } }) => (
+                    <Input
+                      leftIcon="shield"
+                      placeholder="Confirm password"
+                      isPassword
+                      autoCapitalize="none"
+                      value={value}
+                      onBlur={onBlur}
+                      onChangeText={onChange}
+                      error={errors.confirmPassword?.message}
+                    />
+                  )}
+                />
+
+                <View style={{ marginTop: 4 }}>
+                  <Button
+                    label="Create Account"
+                    icon="user-plus"
+                    onPress={handleSubmit(onSubmit)}
+                    loading={isLoading}
+                    fullWidth
+                  />
+                </View>
+              </FadeInView>
+
+              <View style={[styles.footerRow, { marginTop: theme.spacing.lg }]}>
+                <Text style={[theme.typography.body, { color: theme.colors.textSecondary }]}>
+                  Already have an account?{' '}
+                </Text>
+                <Link href="/login" asChild>
+                  <Pressable
+                    onHoverIn={() => setSigninHovered(true)}
+                    onHoverOut={() => setSigninHovered(false)}
+                    style={styles.linkTouch}
                   >
-                    Sign in
-                  </Text>
-                </Pressable>
-              </Link>
+                    <Text
+                      style={[
+                        theme.typography.bodyMedium,
+                        {
+                          color: signinHovered
+                            ? theme.colors.accent
+                            : theme.colors.primary,
+                          fontWeight: '700',
+                          textDecorationLine: signinHovered ? 'underline' : 'none',
+                        },
+                      ]}
+                    >
+                      Sign in
+                    </Text>
+                  </Pressable>
+                </Link>
+              </View>
             </View>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
-    </View>
+    </LinearGradient>
   );
 }
 
@@ -319,31 +360,52 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
-    paddingBottom: 36,
+  },
+  desktopScrollContent: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: 32,
+    paddingHorizontal: 16,
+  },
+  shell: {
+    flex: 1,
+    width: '100%',
+  },
+  desktopFrame: {
+    flex: 0,
+    maxWidth: 460,
+    width: '100%',
+    borderRadius: 34,
+    borderWidth: 1,
+    overflow: 'hidden',
   },
   heroBanner: {
+    paddingTop: 18,
     paddingBottom: 56,
-    paddingTop: 12,
-    borderBottomLeftRadius: 34,
-    borderBottomRightRadius: 34,
     overflow: 'hidden',
     position: 'relative',
   },
-  orb: {
+  waveBlobOne: {
     position: 'absolute',
-    borderRadius: 999,
-    backgroundColor: 'rgba(255, 255, 255, 0.14)',
+    width: 240,
+    height: 240,
+    borderRadius: 120,
+    backgroundColor: 'rgba(255, 255, 255, 0.12)',
+    top: -100,
+    right: -60,
   },
-  orbTopRight: {
-    width: 190,
-    height: 190,
-    top: -60,
-    right: -40,
+  waveBlobTwo: {
+    position: 'absolute',
+    width: 200,
+    height: 140,
+    borderRadius: 90,
+    backgroundColor: 'rgba(14, 165, 233, 0.25)',
+    bottom: -15,
+    left: -50,
   },
   heroInner: {
     paddingHorizontal: 20,
-    paddingTop: 10,
-    width: '100%',
+    paddingTop: 6,
   },
   headerRow: {
     flexDirection: 'row',
@@ -353,20 +415,28 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 16,
-    borderWidth: 1,
+    borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  bodyContainer: {
-    marginTop: -34,
-    width: '100%',
+  heroSubtitle: {
+    color: 'rgba(255, 255, 255, 0.88)',
+    fontSize: 13,
+    marginTop: 2,
   },
-  wideBody: {
-    maxWidth: 500,
-    alignSelf: 'center',
+  waveCutout: {
+    position: 'absolute',
+    bottom: -1,
+    left: 0,
+    right: 0,
+    height: 32,
+    borderTopLeftRadius: 34,
+    borderTopRightRadius: 34,
   },
-  card: {
-    borderWidth: 1,
+  formSheet: {
+    flex: 1,
+    paddingTop: 8,
+    paddingBottom: 28,
   },
   banner: {
     flexDirection: 'row',
