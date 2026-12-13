@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 
 import { Button } from '@/components/Button';
+import { FadeInView } from '@/components/FadeInView';
 import {
   removeBookNotePhoto,
   removeBookNoteText,
@@ -178,10 +179,10 @@ export function PersonalNoteSection({
 
   const formattedUpdatedAt = updatedAt
     ? new Date(updatedAt).toLocaleDateString(undefined, {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-      })
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    })
     : null;
 
   return (
@@ -226,17 +227,19 @@ export function PersonalNoteSection({
       </View>
 
       {permissionDenied ? (
-        <PermissionNotice
-          source={permissionDenied.source}
-          canAskAgain={permissionDenied.canAskAgain}
-          onRetry={() => {
-            void handlePickPhoto(permissionDenied.source);
-          }}
-          onOpenSettings={() => {
-            void openSystemSettings();
-          }}
-          onDismiss={() => setPermissionDenied(null)}
-        />
+        <FadeInView offsetY={6} duration={220}>
+          <PermissionNotice
+            source={permissionDenied.source}
+            canAskAgain={permissionDenied.canAskAgain}
+            onRetry={() => {
+              void handlePickPhoto(permissionDenied.source);
+            }}
+            onOpenSettings={() => {
+              void openSystemSettings();
+            }}
+            onDismiss={() => setPermissionDenied(null)}
+          />
+        </FadeInView>
       ) : null}
 
       {mediaError ? (
@@ -265,7 +268,7 @@ export function PersonalNoteSection({
 
       {/* Personal Note Sub-section */}
       {isEditingNote ? (
-        <View style={{ gap: theme.spacing.xs }}>
+        <FadeInView offsetY={6} duration={220} style={{ gap: theme.spacing.xs }}>
           <TextInput
             value={draftText}
             onChangeText={(text) => {
@@ -324,18 +327,19 @@ export function PersonalNoteSection({
               testID="save-note-button"
             />
           </View>
-        </View>
+        </FadeInView>
       ) : existingText ? (
-        <View
-          style={[
-            styles.noteDisplay,
-            {
-              backgroundColor: theme.colors.surfaceElevated,
-              borderRadius: theme.radii.md,
-              padding: theme.spacing.md,
-            },
-          ]}
-        >
+        <FadeInView offsetY={6} duration={220}>
+          <View
+            style={[
+              styles.noteDisplay,
+              {
+                backgroundColor: theme.colors.surfaceElevated,
+                borderRadius: theme.radii.md,
+                padding: theme.spacing.md,
+              },
+            ]}
+          >
           <Text
             testID="saved-note-text"
             style={[theme.typography.body, { color: theme.colors.text }]}
@@ -385,6 +389,7 @@ export function PersonalNoteSection({
             </Pressable>
           </View>
         </View>
+        </FadeInView>
       ) : (
         <Button
           label="Add Personal Note"

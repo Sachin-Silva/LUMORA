@@ -25,9 +25,9 @@ import { z } from 'zod';
 import { Button, type FeatherIconName } from '@/components/Button';
 import { FadeInView } from '@/components/FadeInView';
 import { Input } from '@/components/Input';
+import { ThemeToggleButton } from '@/components/ThemeToggleButton';
 import { logoutUser, updateUserProfile } from '@/features/auth/auth.slice';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
-import { setPersistedThemeMode } from '@/theme/theme.slice';
 import { useAppTheme } from '@/theme/useAppTheme';
 import { confirmAction } from '@/utils/confirm';
 
@@ -242,7 +242,6 @@ export function ProfileScreen() {
   const [isEditingProfile, setIsEditingProfile] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
-  const [themeHovered, setThemeHovered] = useState(false);
   const [editHovered, setEditHovered] = useState(false);
 
   const totalFavourites = favouriteOrder.length;
@@ -293,10 +292,6 @@ export function ProfileScreen() {
     } finally {
       setSavingProfile(false);
     }
-  };
-
-  const handleToggleTheme = () => {
-    void dispatch(setPersistedThemeMode(theme.isDark ? 'light' : 'dark'));
   };
 
   const handleLogout = () => {
@@ -353,34 +348,7 @@ export function ProfileScreen() {
           </View>
 
           <View style={styles.topActions}>
-            <Pressable
-              onPress={handleToggleTheme}
-              onHoverIn={() => setThemeHovered(true)}
-              onHoverOut={() => setThemeHovered(false)}
-              accessibilityRole="button"
-              accessibilityLabel={
-                theme.isDark ? 'Switch to light mode' : 'Switch to dark mode'
-              }
-              testID="profile-theme-toggle"
-              style={[
-                styles.circleActionBtn,
-                theme.shadows.subtle,
-                {
-                  backgroundColor: themeHovered
-                    ? theme.colors.primarySoft
-                    : theme.colors.surface,
-                  borderColor: themeHovered
-                    ? theme.colors.primary
-                    : theme.colors.border,
-                },
-              ]}
-            >
-              <Feather
-                name={theme.isDark ? 'sun' : 'moon'}
-                size={18}
-                color={theme.colors.primary}
-              />
-            </Pressable>
+            <ThemeToggleButton size={44} testID="profile-theme-toggle" />
 
             <Pressable
               onPress={handleOpenEdit}

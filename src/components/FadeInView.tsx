@@ -13,6 +13,7 @@ interface FadeInViewProps {
   children: ReactNode;
   delay?: number;
   offsetY?: number;
+  duration?: number;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -22,17 +23,18 @@ interface FadeInViewProps {
 export function FadeInView({
   children,
   delay = 0,
-  offsetY = 14,
+  offsetY = 12,
+  duration = 320,
   style,
 }: FadeInViewProps) {
   const opacity = useSharedValue(0);
   const translateY = useSharedValue(offsetY);
 
   useEffect(() => {
-    const config = { duration: 420, easing: Easing.out(Easing.cubic) };
+    const config = { duration, easing: Easing.out(Easing.cubic) };
     opacity.set(withDelay(delay, withTiming(1, config)));
     translateY.set(withDelay(delay, withTiming(0, config)));
-  }, [delay, opacity, translateY]);
+  }, [delay, duration, opacity, translateY]);
 
   const animatedStyle = useAnimatedStyle(() => ({
     opacity: opacity.value,

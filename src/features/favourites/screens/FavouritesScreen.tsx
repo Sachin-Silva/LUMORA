@@ -1,7 +1,6 @@
-import Feather from '@expo/vector-icons/Feather';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   FlatList,
   Pressable,
@@ -10,6 +9,12 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
@@ -17,9 +22,9 @@ import { Button } from '@/components/Button';
 import { FadeInView } from '@/components/FadeInView';
 import { LumoraHeroArt } from '@/components/LumoraHeroArt';
 import { StateView } from '@/components/StateView';
+import { ThemeToggleButton } from '@/components/ThemeToggleButton';
 import { navigateToBookDetails } from '@/navigation/routes';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
-import { setPersistedThemeMode } from '@/theme/theme.slice';
 import { useAppTheme } from '@/theme/useAppTheme';
 import { confirmAction } from '@/utils/confirm';
 import { FavouriteBookCard } from '../components/FavouriteBookCard';
@@ -38,7 +43,47 @@ export function FavouritesScreen() {
   const { items, order } = useAppSelector((state) => state.favourites);
 
   const [activeFilter, setActiveFilter] = useState<ReadingListFilter>('all');
-  const [themeHovered, setThemeHovered] = useState(false);
+  const [trackWidth, setTrackWidth] = useState(0);
+
+  const filterIndex = activeFilter === 'all' ? 0 : activeFilter === 'notes' ? 1 : 2;
+  const indicatorX = useSharedValue(0);
+  const listOpacity = useSharedValue(1);
+  const listTranslateY = useSharedValue(0);
+  const isFirstFilterRef = useRef(true);
+
+  const segmentWidth = trackWidth > 8 ? (trackWidth - 8) / 3 : 0;
+
+  useEffect(() => {
+    if (segmentWidth > 0) {
+      indicatorX.set(
+        withTiming(filterIndex * segmentWidth, {
+          duration: 220,
+          easing: Easing.out(Easing.cubic),
+        })
+      );
+    }
+  }, [filterIndex, indicatorX, segmentWidth]);
+
+  useEffect(() => {
+    if (isFirstFilterRef.current) {
+      isFirstFilterRef.current = false;
+      return;
+    }
+    const ease = { duration: 200, easing: Easing.out(Easing.cubic) };
+    listOpacity.set(0.35);
+    listTranslateY.set(6);
+    listOpacity.set(withTiming(1, ease));
+    listTranslateY.set(withTiming(0, ease));
+  }, [activeFilter, listOpacity, listTranslateY]);
+
+  const indicatorStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: indicatorX.value }],
+  }));
+
+  const listAnimatedStyle = useAnimatedStyle(() => ({
+    opacity: listOpacity.value,
+    transform: [{ translateY: listTranslateY.value }],
+  }));
 
   const favourites: FavouriteBook[] = useMemo(
     () =>
@@ -68,10 +113,6 @@ export function FavouritesScreen() {
     return favourites;
   }, [activeFilter, favourites]);
 
-  const handleToggleTheme = () => {
-    void dispatch(setPersistedThemeMode(theme.isDark ? 'light' : 'dark'));
-  };
-
   // Nielsen #5 Error Prevention: confirm removal if the book has a personal note or photo
   const handleRemoveBook = (book: FavouriteBook) => {
     const hasPersonalData = Boolean(
@@ -96,10 +137,10 @@ export function FavouritesScreen() {
     label: string;
     count: number;
   }[] = [
-    { id: 'all', label: 'All', count: favourites.length },
-    { id: 'notes', label: 'Notes', count: notesCount },
-    { id: 'photos', label: 'Photos', count: photosCount },
-  ];
+      { id: 'all', label: 'All', count: favourites.length },
+      { id: 'notes', label: 'Notes', count: notesCount },
+      { id: 'photos', label: 'Photos', count: photosCount },
+    ];
 
   return (
     <View style={[styles.screen, { backgroundColor: theme.colors.background }]}>
@@ -138,39 +179,14 @@ export function FavouritesScreen() {
             </Text>
           </View>
 
-          <Pressable
-            onPress={handleToggleTheme}
-            onHoverIn={() => setThemeHovered(true)}
-            onHoverOut={() => setThemeHovered(false)}
-            accessibilityRole="button"
-            accessibilityLabel={
-              theme.isDark ? 'Switch to light mode' : 'Switch to dark mode'
-            }
-            style={[
-              styles.themeBtn,
-              theme.shadows.subtle,
-              {
-                backgroundColor: themeHovered
-                  ? theme.colors.primarySoft
-                  : theme.colors.surface,
-                borderColor: themeHovered
-                  ? theme.colors.primary
-                  : theme.colors.border,
-              },
-            ]}
-          >
-            <Feather
-              name={theme.isDark ? 'sun' : 'moon'}
-              size={18}
-              color={theme.colors.primary}
-            />
-          </Pressable>
+          <ThemeToggleButton size={44} />
         </View>
 
-        {/* Single-row segmented filter bar — clean, never wraps */}
+        {/* Single-row sliding segmented filter bar */}
         {favourites.length > 0 ? (
           <View style={{ paddingHorizontal: theme.spacing.md, marginTop: 14 }}>
             <View
+              onLayout={(event) => setTrackWidth(event.nativeEvent.layout.width)}
               style={[
                 styles.segmentedTrack,
                 theme.shadows.subtle,
@@ -181,6 +197,24 @@ export function FavouritesScreen() {
                 },
               ]}
             >
+              {segmentWidth > 0 ? (
+                <Animated.View
+                  pointerEvents="none"
+                  style={[
+                    styles.slidingIndicator,
+                    { width: segmentWidth },
+                    indicatorStyle,
+                  ]}
+                >
+                  <LinearGradient
+                    colors={theme.colors.gradientButton}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                    style={styles.slidingIndicatorFill}
+                  />
+                </Animated.View>
+              ) : null}
+
               {filters.map((filter) => {
                 const selected = activeFilter === filter.id;
                 return (
@@ -191,29 +225,20 @@ export function FavouritesScreen() {
                     accessibilityState={{ selected }}
                     style={styles.segmentWrap}
                   >
-                    {selected ? (
-                      <LinearGradient
-                        colors={theme.colors.gradientButton}
-                        start={{ x: 0, y: 0 }}
-                        end={{ x: 1, y: 1 }}
-                        style={styles.segmentItem}
+                    <View style={styles.segmentItem}>
+                      <Text
+                        style={
+                          selected
+                            ? styles.segmentTextActive
+                            : [
+                                theme.typography.captionBold,
+                                { color: theme.colors.textSecondary },
+                              ]
+                        }
                       >
-                        <Text style={styles.segmentTextActive}>
-                          {filter.label} ({filter.count})
-                        </Text>
-                      </LinearGradient>
-                    ) : (
-                      <View style={styles.segmentItem}>
-                        <Text
-                          style={[
-                            theme.typography.captionBold,
-                            { color: theme.colors.textSecondary },
-                          ]}
-                        >
-                          {filter.label} ({filter.count})
-                        </Text>
-                      </View>
-                    )}
+                        {filter.label} ({filter.count})
+                      </Text>
+                    </View>
                   </Pressable>
                 );
               })}
@@ -223,7 +248,7 @@ export function FavouritesScreen() {
       </View>
 
       {/* Main List or Empty State */}
-      <View style={[styles.bodyFlex, isWide && styles.centered]}>
+      <Animated.View style={[styles.bodyFlex, isWide && styles.centered, listAnimatedStyle]}>
         {favourites.length === 0 ? (
           <FadeInView delay={60} style={styles.emptyWrap}>
             <View
@@ -311,7 +336,7 @@ export function FavouritesScreen() {
             )}
           />
         )}
-      </View>
+      </Animated.View>
     </View>
   );
 }
@@ -346,24 +371,29 @@ const styles = StyleSheet.create({
   headerTextCol: {
     flex: 1,
   },
-  themeBtn: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   segmentedTrack: {
     flexDirection: 'row',
     borderWidth: 1,
     padding: 4,
-    gap: 4,
+    position: 'relative',
+  },
+  slidingIndicator: {
+    position: 'absolute',
+    top: 4,
+    bottom: 4,
+    left: 4,
+    borderRadius: 14,
+    overflow: 'hidden',
+  },
+  slidingIndicatorFill: {
+    flex: 1,
+    borderRadius: 14,
   },
   segmentWrap: {
     flex: 1,
     borderRadius: 14,
     overflow: 'hidden',
+    zIndex: 1,
   },
   segmentItem: {
     minHeight: 42,

@@ -1,6 +1,6 @@
 import Feather from '@expo/vector-icons/Feather';
 import { router } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -12,17 +12,23 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
 import { FadeInView } from '@/components/FadeInView';
 import { LumoraLogo } from '@/components/LumoraLogo';
 import { StateView } from '@/components/StateView';
+import { ThemeToggleButton } from '@/components/ThemeToggleButton';
 import { toggleFavourite } from '@/features/favourites/favourites.slice';
 import type { BookSummary } from '@/features/favourites/favourites.types';
 import { navigateToBookDetails } from '@/navigation/routes';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
-import { setPersistedThemeMode } from '@/theme/theme.slice';
 import { useAppTheme } from '@/theme/useAppTheme';
 import { useGetBooksBySubjectQuery, useSearchBooksQuery } from '../books.api';
 import { BOOK_CATEGORIES, type BookCategory } from '../books.types';
@@ -55,9 +61,37 @@ export function HomeScreen() {
   const [searchInput, setSearchInput] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
-  const [themeHovered, setThemeHovered] = useState(false);
 
   const currentOffset = offsetsByCategory[selectedCategory.id] ?? 0;
+
+  // Smooth fade-glide whenever switching genre, refreshing new picks, or changing search query
+  const feedOpacity = useSharedValue(1);
+  const feedTranslateY = useSharedValue(0);
+  const refreshSpin = useSharedValue(0);
+  const isFirstFeedRef = useRef(true);
+
+  const feedKey = `${selectedCategory.id}-${currentOffset}-${debouncedQuery}`;
+
+  useEffect(() => {
+    if (isFirstFeedRef.current) {
+      isFirstFeedRef.current = false;
+      return;
+    }
+    const ease = { duration: 220, easing: Easing.out(Easing.cubic) };
+    feedOpacity.set(0.35);
+    feedTranslateY.set(8);
+    feedOpacity.set(withTiming(1, ease));
+    feedTranslateY.set(withTiming(0, ease));
+  }, [feedKey, feedOpacity, feedTranslateY]);
+
+  const feedAnimatedStyle = useAnimatedStyle(() => ({
+    opacity: feedOpacity.value,
+    transform: [{ translateY: feedTranslateY.value }],
+  }));
+
+  const refreshIconStyle = useAnimatedStyle(() => ({
+    transform: [{ rotate: `${refreshSpin.value}deg` }],
+  }));
 
   useEffect(() => {
     const trimmed = searchInput.trim();
@@ -107,6 +141,11 @@ export function HomeScreen() {
   };
 
   const handleRefreshDiscover = () => {
+    refreshSpin.set(0);
+    refreshSpin.set(
+      withTiming(360, { duration: 420, easing: Easing.out(Easing.cubic) })
+    );
+
     if (isSearching) {
       void activeQuery.refetch();
       return;
@@ -122,10 +161,6 @@ export function HomeScreen() {
   const handleClearSearch = () => {
     setSearchInput('');
     setDebouncedQuery('');
-  };
-
-  const handleToggleTheme = () => {
-    void dispatch(setPersistedThemeMode(theme.isDark ? 'light' : 'dark'));
   };
 
   const displayName = user
@@ -186,7 +221,9 @@ export function HomeScreen() {
                 },
               ]}
             >
-              <Feather name="refresh-cw" size={13} color={theme.colors.primary} />
+              <Animated.View style={refreshIconStyle}>
+                <Feather name="refresh-cw" size={13} color={theme.colors.primary} />
+              </Animated.View>
               <Text
                 style={[
                   theme.typography.micro,
@@ -262,33 +299,7 @@ export function HomeScreen() {
           </View>
 
           <View style={styles.topRightActions}>
-            <Pressable
-              onPress={handleToggleTheme}
-              onHoverIn={() => setThemeHovered(true)}
-              onHoverOut={() => setThemeHovered(false)}
-              accessibilityRole="button"
-              accessibilityLabel={
-                theme.isDark ? 'Switch to light mode' : 'Switch to dark mode'
-              }
-              style={[
-                styles.themeBtn,
-                theme.shadows.subtle,
-                {
-                  backgroundColor: themeHovered
-                    ? theme.colors.primarySoft
-                    : theme.colors.surface,
-                  borderColor: themeHovered
-                    ? theme.colors.primary
-                    : theme.colors.border,
-                },
-              ]}
-            >
-              <Feather
-                name={theme.isDark ? 'sun' : 'moon'}
-                size={18}
-                color={theme.colors.primary}
-              />
-            </Pressable>
+            <ThemeToggleButton size={46} />
 
             <Pressable
               onPress={() => router.push('/(tabs)/profile')}
@@ -384,39 +395,43 @@ export function HomeScreen() {
             />
           </View>
         ) : (
-          <View
-            style={[
-              styles.searchFilterBar,
-              { paddingHorizontal: theme.spacing.md },
-            ]}
-          >
-            <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
-              Search results
-            </Text>
-            <Pressable
-              onPress={handleClearSearch}
-              accessibilityRole="button"
+          <FadeInView offsetY={4} duration={180}>
+            <View
               style={[
-                styles.clearPill,
-                { backgroundColor: theme.colors.primarySoft },
+                styles.searchFilterBar,
+                { paddingHorizontal: theme.spacing.md },
               ]}
             >
-              <Feather name="x" size={13} color={theme.colors.primary} />
-              <Text
+              <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
+                Search results
+              </Text>
+              <Pressable
+                onPress={handleClearSearch}
+                accessibilityRole="button"
                 style={[
-                  theme.typography.captionBold,
-                  { color: theme.colors.primary, marginLeft: 4 },
+                  styles.clearPill,
+                  { backgroundColor: theme.colors.primarySoft },
                 ]}
               >
-                Clear
-              </Text>
-            </Pressable>
-          </View>
+                <Feather name="x" size={13} color={theme.colors.primary} />
+                <Text
+                  style={[
+                    theme.typography.captionBold,
+                    { color: theme.colors.primary, marginLeft: 4 },
+                  ]}
+                >
+                  Clear
+                </Text>
+              </Pressable>
+            </View>
+          </FadeInView>
         )}
       </View>
 
       {/* Main Content Feed */}
-      <View style={[styles.bodyFlex, isWide && styles.centeredContainer]}>
+      <Animated.View
+        style={[styles.bodyFlex, isWide && styles.centeredContainer, feedAnimatedStyle]}
+      >
         {isInitialLoading ? (
           <BookSkeletonList />
         ) : hasError ? (
@@ -478,7 +493,7 @@ export function HomeScreen() {
             }}
           />
         )}
-      </View>
+      </Animated.View>
     </View>
   );
 }

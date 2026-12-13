@@ -21,8 +21,8 @@ import { Button } from '@/components/Button';
 import { FadeInView } from '@/components/FadeInView';
 import { Input } from '@/components/Input';
 import { LumoraHeroArt } from '@/components/LumoraHeroArt';
+import { ThemeToggleButton } from '@/components/ThemeToggleButton';
 import { useAppDispatch } from '@/store/hooks';
-import { setPersistedThemeMode } from '@/theme/theme.slice';
 import { useAppTheme } from '@/theme/useAppTheme';
 import { useRegisterMutation } from '../auth.api';
 import { saveRegisteredAccount } from '../auth.localRegistry';
@@ -117,7 +117,6 @@ export function RegisterScreen() {
   const [serverError, setServerError] = useState<string | null>(null);
   const [signinHovered, setSigninHovered] = useState(false);
   const [backHovered, setBackHovered] = useState(false);
-  const [themeBtnHovered, setThemeBtnHovered] = useState(false);
 
   const {
     control,
@@ -166,10 +165,6 @@ export function RegisterScreen() {
     } catch {
       setServerError('Unable to create your account right now. Please try again.');
     }
-  };
-
-  const handleToggleTheme = () => {
-    void dispatch(setPersistedThemeMode(theme.isDark ? 'light' : 'dark'));
   };
 
   const canvasBg = theme.isDark ? '#070D19' : '#EEF5FF';
@@ -237,33 +232,7 @@ export function RegisterScreen() {
 
             <LumoraHeroArt size={64} isDark={theme.isDark} />
 
-            <Pressable
-              onPress={handleToggleTheme}
-              onHoverIn={() => setThemeBtnHovered(true)}
-              onHoverOut={() => setThemeBtnHovered(false)}
-              accessibilityRole="button"
-              accessibilityLabel={
-                theme.isDark ? 'Switch to light mode' : 'Switch to dark mode'
-              }
-              style={[
-                styles.iconActionBtn,
-                theme.shadows.subtle,
-                {
-                  backgroundColor: themeBtnHovered
-                    ? theme.colors.primarySoft
-                    : theme.colors.surface,
-                  borderColor: themeBtnHovered
-                    ? theme.colors.primary
-                    : theme.colors.border,
-                },
-              ]}
-            >
-              <Feather
-                name={theme.isDark ? 'sun' : 'moon'}
-                size={18}
-                color={theme.colors.primary}
-              />
-            </Pressable>
+            <ThemeToggleButton size={42} />
           </View>
 
           <View style={styles.titleBlock}>

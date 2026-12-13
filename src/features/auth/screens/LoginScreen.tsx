@@ -27,8 +27,8 @@ import { FadeInView } from '@/components/FadeInView';
 import { Input } from '@/components/Input';
 import { LumoraHeroArt } from '@/components/LumoraHeroArt';
 import { LumoraLogo } from '@/components/LumoraLogo';
+import { ThemeToggleButton } from '@/components/ThemeToggleButton';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
-import { setPersistedThemeMode } from '@/theme/theme.slice';
 import { useAppTheme } from '@/theme/useAppTheme';
 import { useLoginMutation } from '../auth.api';
 import { authenticateRegisteredAccount } from '../auth.localRegistry';
@@ -47,7 +47,6 @@ export function LoginScreen() {
   const [serverError, setServerError] = useState<string | null>(null);
   const [rememberMe, setRememberMe] = useState(true);
   const [signupHovered, setSignupHovered] = useState(false);
-  const [themeBtnHovered, setThemeBtnHovered] = useState(false);
 
   const checkScale = useSharedValue(1);
 
@@ -108,7 +107,7 @@ export function LoginScreen() {
           : undefined;
       setServerError(
         maybeData?.message ??
-          'Invalid username or password. Please check your details and try again.'
+        'Invalid username or password. Please check your details and try again.'
       );
     }
   };
@@ -119,10 +118,6 @@ export function LoginScreen() {
       checkScale.set(withSpring(1, { damping: 12, stiffness: 320 }));
     }, 80);
     setRememberMe((prev) => !prev);
-  };
-
-  const handleToggleTheme = () => {
-    void dispatch(setPersistedThemeMode(theme.isDark ? 'light' : 'dark'));
   };
 
   const canvasBg = theme.isDark ? '#070D19' : '#EEF5FF';
@@ -182,33 +177,7 @@ export function LoginScreen() {
             </Text>
           </View>
 
-          <Pressable
-            onPress={handleToggleTheme}
-            onHoverIn={() => setThemeBtnHovered(true)}
-            onHoverOut={() => setThemeBtnHovered(false)}
-            accessibilityRole="button"
-            accessibilityLabel={
-              theme.isDark ? 'Switch to light mode' : 'Switch to dark mode'
-            }
-            style={[
-              styles.themeToggleBtn,
-              theme.shadows.subtle,
-              {
-                backgroundColor: themeBtnHovered
-                  ? theme.colors.primarySoft
-                  : theme.colors.surface,
-                borderColor: themeBtnHovered
-                  ? theme.colors.primary
-                  : theme.colors.border,
-              },
-            ]}
-          >
-            <Feather
-              name={theme.isDark ? 'sun' : 'moon'}
-              size={18}
-              color={theme.colors.primary}
-            />
-          </Pressable>
+          <ThemeToggleButton size={44} />
         </View>
 
         {/* Editorial Header: Contextual Welcome + Dimensional LUMORA Book Symbol */}
