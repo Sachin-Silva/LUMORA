@@ -12,6 +12,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Path } from 'react-native-svg';
 
 import { Button } from '@/components/Button';
 import { FadeInView } from '@/components/FadeInView';
@@ -63,50 +64,59 @@ export function BookDetailsScreen({
 
   return (
     <View style={[styles.screen, { backgroundColor: theme.colors.background }]}>
-      <LinearGradient
-        colors={theme.colors.gradientHero}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={styles.topGradientBar}
+      {/* Unified pastel sky-blue top wave wash matching Home, Favourites, and Profile */}
+      <View style={styles.topBackdropWrap} pointerEvents="none">
+        <Svg width="100%" height="140" viewBox="0 0 420 140" preserveAspectRatio="none">
+          <Path
+            d="M0 0 H420 V94 C340 128, 240 84, 152 112 C88 132, 36 120, 0 104 Z"
+            fill={theme.isDark ? '#0E1C36' : '#E6F2FF'}
+          />
+        </Svg>
+      </View>
+
+      <View
+        style={[
+          styles.topBarInner,
+          { paddingTop: Math.max(insets.top, 14) + 8 },
+          isWide && styles.centered,
+        ]}
       >
-        <View style={[styles.orb, styles.orbTop]} />
-        <View
+        <Pressable
+          onPress={() => router.back()}
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
           style={[
-            styles.topBarInner,
-            { paddingTop: Math.max(insets.top, 12) + 8 },
-            isWide && styles.centered,
+            styles.circleBackBtn,
+            theme.shadows.subtle,
+            {
+              backgroundColor: theme.colors.surface,
+              borderColor: theme.colors.border,
+            },
           ]}
         >
-          <Pressable
-            onPress={() => router.back()}
-            accessibilityRole="button"
-            accessibilityLabel="Go back"
-            style={[
-              styles.glassIconBtn,
-              {
-                backgroundColor: theme.colors.glassBg,
-                borderColor: theme.colors.glassBorder,
-              },
-            ]}
-          >
-            <Feather name="arrow-left" size={20} color="#FFFFFF" />
-          </Pressable>
+          <Feather name="arrow-left" size={20} color={theme.colors.text} />
+        </Pressable>
 
-          <Text numberOfLines={1} style={[theme.typography.subheading, styles.topTitle]}>
-            Book Details
-          </Text>
+        <Text
+          numberOfLines={1}
+          style={[
+            theme.typography.subheading,
+            { color: theme.colors.text, flex: 1, textAlign: 'center', marginHorizontal: 8 },
+          ]}
+        >
+          Book Details
+        </Text>
 
-          {book ? (
-            <AnimatedHeartButton
-              isFavourite={isFavourite}
-              onPress={handleToggleFavourite}
-              testID="details-heart-button"
-            />
-          ) : (
-            <View style={styles.glassIconBtn} />
-          )}
-        </View>
-      </LinearGradient>
+        {book ? (
+          <AnimatedHeartButton
+            isFavourite={isFavourite}
+            onPress={handleToggleFavourite}
+            testID="details-heart-button"
+          />
+        ) : (
+          <View style={styles.circleBackBtn} />
+        )}
+      </View>
 
       {isLoading ? (
         <StateView
@@ -365,50 +375,34 @@ export function BookDetailsScreen({
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
+    position: 'relative',
+  },
+  topBackdropWrap: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 140,
   },
   centered: {
     maxWidth: 1040,
     width: '100%',
     alignSelf: 'center',
   },
-  topGradientBar: {
-    paddingBottom: 14,
-    borderBottomLeftRadius: 26,
-    borderBottomRightRadius: 26,
-    overflow: 'hidden',
-    position: 'relative',
-  },
-  orb: {
-    position: 'absolute',
-    borderRadius: 999,
-    backgroundColor: 'rgba(255, 255, 255, 0.14)',
-  },
-  orbTop: {
-    width: 150,
-    height: 150,
-    top: -65,
-    right: -30,
-  },
   topBarInner: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 16,
-    paddingTop: 8,
+    paddingBottom: 10,
   },
-  glassIconBtn: {
+  circleBackBtn: {
     width: 48,
     height: 48,
-    borderRadius: 16,
+    borderRadius: 24,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  topTitle: {
-    color: '#FFFFFF',
-    flex: 1,
-    textAlign: 'center',
-    marginHorizontal: 8,
   },
   scrollContent: {
     flexGrow: 1,

@@ -51,7 +51,7 @@ function getReaderMilestone(savedCount: number, journalCount: number) {
   if (score >= 12) {
     return {
       title: 'Literary Archivist',
-      subtitle: 'Your reading journal is thriving!',
+      subtitle: 'Your reading journal is thriving',
       progress: 1,
       icon: 'award' as FeatherIconName,
     };
@@ -59,7 +59,7 @@ function getReaderMilestone(savedCount: number, journalCount: number) {
   if (score >= 6) {
     return {
       title: 'Book Curator',
-      subtitle: `${12 - score} more saved books or notes to reach Archivist`,
+      subtitle: `${12 - score} more to reach Archivist`,
       progress: score / 12,
       icon: 'star' as FeatherIconName,
     };
@@ -67,15 +67,15 @@ function getReaderMilestone(savedCount: number, journalCount: number) {
   if (score >= 2) {
     return {
       title: 'Avid Reader',
-      subtitle: `${6 - score} more books or notes to reach Book Curator`,
+      subtitle: `${6 - score} more to reach Book Curator`,
       progress: score / 6,
       icon: 'bookmark' as FeatherIconName,
     };
   }
   return {
     title: 'Curious Explorer',
-    subtitle: 'Save books and add reading notes to grow your shelf',
-    progress: Math.max(0.14, score / 2),
+    subtitle: 'Save books & notes to level up',
+    progress: Math.max(0.16, score / 2),
     icon: 'compass' as FeatherIconName,
   };
 }
@@ -278,6 +278,8 @@ export function ProfileScreen() {
   const [isEditingProfile, setIsEditingProfile] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
+  const [themeHovered, setThemeHovered] = useState(false);
+  const [editHovered, setEditHovered] = useState(false);
 
   const totalFavourites = favouriteOrder.length;
   const totalNotes = Object.values(favouriteItems).filter((item) =>
@@ -348,90 +350,162 @@ export function ProfileScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: theme.colors.background }]}>
+      {/* Unified pastel sky-blue wave wash matching Login, Home, and Favourites */}
+      <View style={styles.topBackdropWrap} pointerEvents="none">
+        <Svg width="100%" height="156" viewBox="0 0 420 156" preserveAspectRatio="none">
+          <Path
+            d="M0 0 H420 V106 C340 144, 240 94, 152 126 C88 148, 36 134, 0 116 Z"
+            fill={theme.isDark ? '#0E1C36' : '#E6F2FF'}
+          />
+        </Svg>
+      </View>
+
       <ScrollView
-        contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 24) + 32 }}
+        contentContainerStyle={[
+          styles.scrollContent,
+          isWide && styles.centered,
+          {
+            paddingTop: Math.max(insets.top, 14) + 10,
+            paddingBottom: Math.max(insets.bottom, 24) + 32,
+            paddingHorizontal: theme.spacing.md,
+            gap: 16,
+          },
+        ]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        {/* Radiant Sky-Blue Gradient Hero Banner with Smooth Wave Cutout */}
-        <LinearGradient
-          colors={theme.colors.gradientHero}
-          start={{ x: 0.05, y: 0 }}
-          end={{ x: 0.95, y: 1 }}
-          style={styles.heroBanner}
-        >
-          <View style={styles.orbTopRight} pointerEvents="none" />
-          <View style={styles.orbBottomLeft} pointerEvents="none" />
+        {/* Airy Top Bar matching Home & Favourites */}
+        <View style={styles.topBar}>
+          <View>
+            <Text style={[theme.typography.title, { color: theme.colors.text }]}>
+              Profile
+            </Text>
+            <Text
+              style={[
+                theme.typography.caption,
+                { color: theme.colors.textSecondary, marginTop: 2 },
+              ]}
+            >
+              Your reading hub
+            </Text>
+          </View>
 
-          <View
-            style={[
-              styles.heroInner,
-              { paddingTop: Math.max(insets.top, 16) + 12 },
-              isWide && styles.centered,
-            ]}
-          >
-            {/* Top Bar inside Hero: Title + Quick Dark/Light & Edit Icons */}
-            <View style={styles.heroTopBar}>
-              <Text style={styles.heroBarTitle}>Profile</Text>
+          <View style={styles.topActions}>
+            <Pressable
+              onPress={handleToggleTheme}
+              onHoverIn={() => setThemeHovered(true)}
+              onHoverOut={() => setThemeHovered(false)}
+              accessibilityRole="button"
+              accessibilityLabel={
+                theme.isDark ? 'Switch to light mode' : 'Switch to dark mode'
+              }
+              testID="profile-theme-toggle"
+              style={[
+                styles.circleActionBtn,
+                theme.shadows.subtle,
+                {
+                  backgroundColor: themeHovered
+                    ? theme.colors.primarySoft
+                    : theme.colors.surface,
+                  borderColor: themeHovered
+                    ? theme.colors.primary
+                    : theme.colors.border,
+                },
+              ]}
+            >
+              <Feather
+                name={theme.isDark ? 'sun' : 'moon'}
+                size={18}
+                color={theme.colors.primary}
+              />
+            </Pressable>
 
-              <View style={styles.heroBarActions}>
-                <Pressable
-                  onPress={handleToggleTheme}
-                  accessibilityRole="button"
-                  accessibilityLabel={
-                    theme.isDark ? 'Switch to light mode' : 'Switch to dark mode'
-                  }
-                  testID="profile-theme-toggle"
-                  style={[
-                    styles.glassIconBtn,
-                    {
-                      backgroundColor: theme.colors.glassBg,
-                      borderColor: theme.colors.glassBorder,
-                    },
-                  ]}
-                >
-                  <Feather
-                    name={theme.isDark ? 'sun' : 'moon'}
-                    size={18}
-                    color="#FFFFFF"
-                  />
-                </Pressable>
+            <Pressable
+              onPress={handleOpenEdit}
+              onHoverIn={() => setEditHovered(true)}
+              onHoverOut={() => setEditHovered(false)}
+              accessibilityRole="button"
+              accessibilityLabel={isEditingProfile ? 'Close edit profile' : 'Edit profile'}
+              testID="edit-profile-toggle"
+              style={[
+                styles.circleActionBtn,
+                theme.shadows.subtle,
+                {
+                  backgroundColor: isEditingProfile
+                    ? theme.colors.primary
+                    : editHovered
+                      ? theme.colors.primarySoft
+                      : theme.colors.surface,
+                  borderColor:
+                    isEditingProfile || editHovered
+                      ? theme.colors.primary
+                      : theme.colors.border,
+                },
+              ]}
+            >
+              <Feather
+                name={isEditingProfile ? 'x' : 'edit-2'}
+                size={17}
+                color={isEditingProfile ? '#FFFFFF' : theme.colors.primary}
+              />
+            </Pressable>
+          </View>
+        </View>
 
-                <Pressable
-                  onPress={handleOpenEdit}
-                  accessibilityRole="button"
-                  accessibilityLabel={isEditingProfile ? 'Close edit profile' : 'Edit profile'}
-                  testID="edit-profile-toggle"
-                  style={[
-                    styles.glassIconBtn,
-                    {
-                      backgroundColor: isEditingProfile
-                        ? '#FFFFFF'
-                        : theme.colors.glassBg,
-                      borderColor: theme.colors.glassBorder,
-                    },
-                  ]}
-                >
-                  <Feather
-                    name={isEditingProfile ? 'x' : 'edit-2'}
-                    size={17}
-                    color={isEditingProfile ? theme.colors.primary : '#FFFFFF'}
-                  />
-                </Pressable>
-              </View>
+        {saveNotice ? (
+          <FadeInView delay={20}>
+            <View
+              style={[
+                styles.noticeBanner,
+                {
+                  backgroundColor: theme.colors.successSoft,
+                  borderColor: theme.colors.success,
+                  borderRadius: theme.radii.md,
+                },
+              ]}
+            >
+              <Feather name="check-circle" size={17} color={theme.colors.success} />
+              <Text
+                style={[
+                  theme.typography.captionBold,
+                  { color: theme.colors.success, marginLeft: 8, flex: 1 },
+                ]}
+              >
+                {saveNotice}
+              </Text>
+              <Pressable
+                onPress={() => setSaveNotice(null)}
+                accessibilityLabel="Dismiss notice"
+                hitSlop={10}
+              >
+                <Feather name="x" size={16} color={theme.colors.success} />
+              </Pressable>
             </View>
+          </FadeInView>
+        ) : null}
 
-            {/* Centered Single First-Letter Avatar + Name & Handle */}
-            <FadeInView offsetY={10} style={styles.avatarCenter}>
+        {/* Radiant Floating Reader Card (mirrors Home's Spotlight card rhythm!) */}
+        <FadeInView delay={30} style={theme.shadows.glow}>
+          <LinearGradient
+            colors={theme.colors.gradientHero}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={[styles.readerHeroCard, { borderRadius: theme.radii.xl }]}
+          >
+            <View style={styles.cardOrbTop} pointerEvents="none" />
+            <View style={styles.cardOrbBottom} pointerEvents="none" />
+
+            <View style={styles.readerRow}>
               <View style={styles.avatarHalo}>
                 <View style={styles.avatarWhiteCircle}>
                   <Text style={styles.avatarLetter}>{firstLetter}</Text>
                 </View>
               </View>
 
-              <Text style={styles.heroName}>{fullName}</Text>
-
-              <View style={styles.handleRow}>
+              <View style={styles.readerInfo}>
+                <Text numberOfLines={1} style={styles.readerName}>
+                  {fullName}
+                </Text>
                 {user?.username ? (
                   <View
                     style={[
@@ -446,269 +520,32 @@ export function ProfileScreen() {
                   </View>
                 ) : null}
                 {user?.email ? (
-                  <Text numberOfLines={1} style={styles.emailText}>
+                  <Text numberOfLines={1} style={styles.readerEmail}>
                     {user.email}
                   </Text>
                 ) : null}
               </View>
-            </FadeInView>
-          </View>
-
-          {/* Soft Organic Curved Wave Bottom */}
-          <View style={styles.heroWaveWrap} pointerEvents="none">
-            <Svg width="100%" height="44" viewBox="0 0 375 44" preserveAspectRatio="none">
-              <Path
-                d="M0 18 C 90 42, 285 42, 375 18 L 375 44 L 0 44 Z"
-                fill={theme.colors.background}
-              />
-            </Svg>
-          </View>
-        </LinearGradient>
-
-        {/* Main Content Body */}
-        <View
-          style={[
-            styles.bodyWrap,
-            isWide && styles.centered,
-            { paddingHorizontal: theme.spacing.md, gap: 16 },
-          ]}
-        >
-          {/* Floating Vibrant 3-Metric Row Overlapping Wave */}
-          <FadeInView delay={40}>
-            <View style={styles.statsRow}>
-              <FloatingStatCard
-                icon="bookmark"
-                label="Saved"
-                value={totalFavourites}
-                tintColor="#2563EB"
-                tintBg={theme.isDark ? '#12294D' : '#DBEAFE'}
-                onPress={() => router.push('/(tabs)/favourites')}
-              />
-              <FloatingStatCard
-                icon="edit-3"
-                label="Notes"
-                value={totalNotes}
-                tintColor="#0284C7"
-                tintBg={theme.isDark ? '#0D2F45' : '#E0F2FE'}
-                onPress={() => router.push('/(tabs)/favourites')}
-              />
-              <FloatingStatCard
-                icon="camera"
-                label="Photos"
-                value={totalPhotos}
-                tintColor="#4F46E5"
-                tintBg={theme.isDark ? '#1E1E4A' : '#E0E7FF'}
-                onPress={() => router.push('/(tabs)/favourites')}
-              />
             </View>
-          </FadeInView>
 
-          {saveNotice ? (
-            <FadeInView delay={20}>
-              <View
-                style={[
-                  styles.noticeBanner,
-                  {
-                    backgroundColor: theme.colors.successSoft,
-                    borderColor: theme.colors.success,
-                    borderRadius: theme.radii.md,
-                  },
-                ]}
-              >
-                <Feather name="check-circle" size={17} color={theme.colors.success} />
-                <Text
-                  style={[
-                    theme.typography.captionBold,
-                    { color: theme.colors.success, marginLeft: 8, flex: 1 },
-                  ]}
-                >
-                  {saveNotice}
-                </Text>
-                <Pressable
-                  onPress={() => setSaveNotice(null)}
-                  accessibilityLabel="Dismiss notice"
-                  hitSlop={10}
-                >
-                  <Feather name="x" size={16} color={theme.colors.success} />
-                </Pressable>
-              </View>
-            </FadeInView>
-          ) : null}
-
-          {/* Inline Edit Profile Card (toggled smoothly) */}
-          {isEditingProfile ? (
-            <FadeInView delay={30}>
-              <View
-                style={[
-                  styles.card,
-                  theme.shadows.card,
-                  {
-                    backgroundColor: theme.colors.surface,
-                    borderColor: theme.colors.primaryLight,
-                    borderRadius: theme.radii.xl,
-                    padding: theme.spacing.lg,
-                  },
-                ]}
-              >
-                <View style={styles.editHeaderRow}>
-                  <View
-                    style={[
-                      styles.menuIconBox,
-                      { backgroundColor: theme.colors.primarySoft },
-                    ]}
-                  >
-                    <Feather name="edit-2" size={16} color={theme.colors.primary} />
-                  </View>
-                  <Text
-                    style={[
-                      theme.typography.heading,
-                      { color: theme.colors.text, marginLeft: 10 },
-                    ]}
-                  >
-                    Edit Profile
-                  </Text>
-                </View>
-
-                <View style={{ gap: 12, marginTop: 14 }}>
-                  <View style={styles.nameRow}>
-                    <View style={styles.flex}>
-                      <Controller
-                        control={control}
-                        name="firstName"
-                        render={({ field: { onChange, onBlur, value } }) => (
-                          <Input
-                            compact
-                            label="First Name"
-                            placeholder="First name"
-                            value={value}
-                            onBlur={onBlur}
-                            onChangeText={onChange}
-                            error={errors.firstName?.message}
-                          />
-                        )}
-                      />
-                    </View>
-                    <View style={styles.flex}>
-                      <Controller
-                        control={control}
-                        name="lastName"
-                        render={({ field: { onChange, onBlur, value } }) => (
-                          <Input
-                            compact
-                            label="Last Name"
-                            placeholder="Last name"
-                            value={value}
-                            onBlur={onBlur}
-                            onChangeText={onChange}
-                            error={errors.lastName?.message}
-                          />
-                        )}
-                      />
-                    </View>
-                  </View>
-
-                  <Controller
-                    control={control}
-                    name="email"
-                    render={({ field: { onChange, onBlur, value } }) => (
-                      <Input
-                        compact
-                        label="Email Address"
-                        leftIcon="mail"
-                        placeholder="you@example.com"
-                        keyboardType="email-address"
-                        autoCapitalize="none"
-                        autoCorrect={false}
-                        value={value}
-                        onBlur={onBlur}
-                        onChangeText={onChange}
-                        error={errors.email?.message}
-                      />
-                    )}
-                  />
-
-                  <View style={styles.editBtnRow}>
-                    <Button
-                      label="Cancel"
-                      variant="outline"
-                      onPress={() => setIsEditingProfile(false)}
-                      style={styles.flex}
-                    />
-                    <Button
-                      label="Save Changes"
-                      icon="check"
-                      loading={savingProfile}
-                      onPress={handleSubmit(handleSaveProfile)}
-                      style={styles.flex}
-                      testID="save-profile-button"
-                    />
-                  </View>
-                </View>
-              </View>
-            </FadeInView>
-          ) : null}
-
-          {/* Warm Reader Milestone Card */}
-          <FadeInView delay={90}>
+            {/* Integrated Luminous Reader Milestone Strip */}
             <View
               style={[
-                styles.card,
-                theme.shadows.card,
+                styles.milestoneGlassBox,
                 {
-                  backgroundColor: theme.colors.surface,
-                  borderColor: theme.colors.border,
-                  borderRadius: theme.radii.xl,
-                  padding: theme.spacing.lg,
+                  backgroundColor: theme.colors.glassBg,
+                  borderColor: theme.colors.glassBorder,
                 },
               ]}
             >
-              <View style={styles.milestoneRow}>
-                <LinearGradient
-                  colors={theme.colors.gradientButton}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={styles.milestoneBadge}
-                >
-                  <Feather name={milestone.icon} size={20} color="#FFFFFF" />
-                </LinearGradient>
-                <View style={{ marginLeft: 14, flex: 1 }}>
-                  <Text
-                    style={[
-                      theme.typography.micro,
-                      { color: theme.colors.primary, letterSpacing: 0.8 },
-                    ]}
-                  >
-                    READER STATUS
-                  </Text>
-                  <Text
-                    style={[
-                      theme.typography.heading,
-                      { color: theme.colors.text, marginTop: 1 },
-                    ]}
-                  >
-                    {milestone.title}
-                  </Text>
-                  <Text
-                    style={[
-                      theme.typography.caption,
-                      { color: theme.colors.textSecondary, marginTop: 2 },
-                    ]}
-                  >
-                    {milestone.subtitle}
-                  </Text>
+              <View style={styles.milestoneTop}>
+                <View style={styles.milestoneLabelGroup}>
+                  <Feather name={milestone.icon} size={14} color="#FFFFFF" />
+                  <Text style={styles.milestoneTitle}>{milestone.title}</Text>
                 </View>
+                <Text style={styles.milestoneHint}>{milestone.subtitle}</Text>
               </View>
-
-              <View
-                style={[
-                  styles.progressTrack,
-                  { backgroundColor: theme.colors.surfaceElevated },
-                ]}
-              >
-                <LinearGradient
-                  colors={theme.colors.gradientButton}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 0 }}
+              <View style={styles.progressTrack}>
+                <View
                   style={[
                     styles.progressFill,
                     { width: `${Math.round(milestone.progress * 100)}%` },
@@ -716,43 +553,186 @@ export function ProfileScreen() {
                 />
               </View>
             </View>
-          </FadeInView>
+          </LinearGradient>
+        </FadeInView>
 
-          {/* Modern Side-by-Side Bento Shortcut Cards */}
-          <FadeInView delay={140}>
-            <View style={styles.bentoGrid}>
-              <BentoShortcutCard
-                icon="bookmark"
-                title="Reading List"
-                subtitle="Notes & saved books"
-                badge={totalFavourites > 0 ? String(totalFavourites) : undefined}
-                accentBg={theme.isDark ? '#12294D' : '#DBEAFE'}
-                accentColor="#2563EB"
-                onPress={() => router.push('/(tabs)/favourites')}
-              />
-              <BentoShortcutCard
-                icon="compass"
-                title="Explore"
-                subtitle="Discover new genres"
-                accentBg={theme.isDark ? '#0D2F45' : '#E0F2FE'}
-                accentColor="#0284C7"
-                onPress={() => router.push('/(tabs)')}
-              />
+        {/* Inline Edit Profile Drawer */}
+        {isEditingProfile ? (
+          <FadeInView delay={30}>
+            <View
+              style={[
+                styles.card,
+                theme.shadows.card,
+                {
+                  backgroundColor: theme.colors.surface,
+                  borderColor: theme.colors.primaryLight,
+                  borderRadius: theme.radii.xl,
+                  padding: theme.spacing.lg,
+                },
+              ]}
+            >
+              <View style={styles.editHeaderRow}>
+                <View
+                  style={[
+                    styles.editIconBadge,
+                    { backgroundColor: theme.colors.primarySoft },
+                  ]}
+                >
+                  <Feather name="edit-2" size={16} color={theme.colors.primary} />
+                </View>
+                <Text
+                  style={[
+                    theme.typography.heading,
+                    { color: theme.colors.text, marginLeft: 10 },
+                  ]}
+                >
+                  Edit Profile
+                </Text>
+              </View>
+
+              <View style={{ gap: 12, marginTop: 14 }}>
+                <View style={styles.nameRow}>
+                  <View style={styles.flex}>
+                    <Controller
+                      control={control}
+                      name="firstName"
+                      render={({ field: { onChange, onBlur, value } }) => (
+                        <Input
+                          compact
+                          label="First Name"
+                          placeholder="First name"
+                          value={value}
+                          onBlur={onBlur}
+                          onChangeText={onChange}
+                          error={errors.firstName?.message}
+                        />
+                      )}
+                    />
+                  </View>
+                  <View style={styles.flex}>
+                    <Controller
+                      control={control}
+                      name="lastName"
+                      render={({ field: { onChange, onBlur, value } }) => (
+                        <Input
+                          compact
+                          label="Last Name"
+                          placeholder="Last name"
+                          value={value}
+                          onBlur={onBlur}
+                          onChangeText={onChange}
+                          error={errors.lastName?.message}
+                        />
+                      )}
+                    />
+                  </View>
+                </View>
+
+                <Controller
+                  control={control}
+                  name="email"
+                  render={({ field: { onChange, onBlur, value } }) => (
+                    <Input
+                      compact
+                      label="Email Address"
+                      leftIcon="mail"
+                      placeholder="you@example.com"
+                      keyboardType="email-address"
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      value={value}
+                      onBlur={onBlur}
+                      onChangeText={onChange}
+                      error={errors.email?.message}
+                    />
+                  )}
+                />
+
+                <View style={styles.editBtnRow}>
+                  <Button
+                    label="Cancel"
+                    variant="outline"
+                    onPress={() => setIsEditingProfile(false)}
+                    style={styles.flex}
+                  />
+                  <Button
+                    label="Save Changes"
+                    icon="check"
+                    loading={savingProfile}
+                    onPress={handleSubmit(handleSaveProfile)}
+                    style={styles.flex}
+                    testID="save-profile-button"
+                  />
+                </View>
+              </View>
             </View>
           </FadeInView>
+        ) : null}
 
-          {/* Sign Out */}
-          <FadeInView delay={180} style={{ marginTop: 4 }}>
-            <Button
-              label="Sign Out"
-              icon="log-out"
-              variant="danger"
-              onPress={handleLogout}
-              fullWidth
-              testID="profile-logout-button"
+        {/* 3 Crisp Floating Stat Cards */}
+        <FadeInView delay={70}>
+          <View style={styles.statsRow}>
+            <FloatingStatCard
+              icon="bookmark"
+              label="Saved"
+              value={totalFavourites}
+              tintColor="#2563EB"
+              tintBg={theme.isDark ? '#12294D' : '#DBEAFE'}
+              onPress={() => router.push('/(tabs)/favourites')}
             />
-          </FadeInView>
-        </View>
+            <FloatingStatCard
+              icon="edit-3"
+              label="Notes"
+              value={totalNotes}
+              tintColor="#0284C7"
+              tintBg={theme.isDark ? '#0D2F45' : '#E0F2FE'}
+              onPress={() => router.push('/(tabs)/favourites')}
+            />
+            <FloatingStatCard
+              icon="camera"
+              label="Photos"
+              value={totalPhotos}
+              tintColor="#4F46E5"
+              tintBg={theme.isDark ? '#1E1E4A' : '#E0E7FF'}
+              onPress={() => router.push('/(tabs)/favourites')}
+            />
+          </View>
+        </FadeInView>
+
+        {/* Modern Side-by-Side Bento Shortcut Cards */}
+        <FadeInView delay={110}>
+          <View style={styles.bentoGrid}>
+            <BentoShortcutCard
+              icon="bookmark"
+              title="Reading List"
+              subtitle="Notes & saved books"
+              badge={totalFavourites > 0 ? String(totalFavourites) : undefined}
+              accentBg={theme.isDark ? '#12294D' : '#DBEAFE'}
+              accentColor="#2563EB"
+              onPress={() => router.push('/(tabs)/favourites')}
+            />
+            <BentoShortcutCard
+              icon="compass"
+              title="Explore"
+              subtitle="Discover new genres"
+              accentBg={theme.isDark ? '#0D2F45' : '#E0F2FE'}
+              accentColor="#0284C7"
+              onPress={() => router.push('/(tabs)')}
+            />
+          </View>
+        </FadeInView>
+
+        {/* Sign Out */}
+        <FadeInView delay={150} style={{ marginTop: 4 }}>
+          <Button
+            label="Sign Out"
+            icon="log-out"
+            variant="danger"
+            onPress={handleLogout}
+            fullWidth
+            testID="profile-logout-button"
+          />
+        </FadeInView>
       </ScrollView>
     </View>
   );
@@ -764,132 +744,163 @@ const styles = StyleSheet.create({
   },
   screen: {
     flex: 1,
+    position: 'relative',
+  },
+  topBackdropWrap: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 156,
+  },
+  scrollContent: {
+    flexGrow: 1,
   },
   centered: {
     maxWidth: 740,
     width: '100%',
     alignSelf: 'center',
   },
-  heroBanner: {
-    paddingBottom: 72,
-    overflow: 'hidden',
-    position: 'relative',
-  },
-  orbTopRight: {
-    position: 'absolute',
-    width: 220,
-    height: 220,
-    borderRadius: 110,
-    backgroundColor: 'rgba(255, 255, 255, 0.14)',
-    top: -80,
-    right: -50,
-  },
-  orbBottomLeft: {
-    position: 'absolute',
-    width: 150,
-    height: 150,
-    borderRadius: 75,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
-    bottom: 10,
-    left: -45,
-  },
-  heroInner: {
-    paddingHorizontal: 18,
-    paddingTop: 10,
-  },
-  heroTopBar: {
+  topBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  heroBarTitle: {
-    color: '#FFFFFF',
-    fontSize: 22,
-    fontWeight: '700',
-    letterSpacing: -0.3,
-  },
-  heroBarActions: {
+  topActions: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
   },
-  glassIconBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+  circleActionBtn: {
+    width: 46,
+    height: 46,
+    borderRadius: 23,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarCenter: {
+  noticeBanner: {
+    flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 14,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+  },
+  readerHeroCard: {
+    padding: 20,
+    overflow: 'hidden',
+    position: 'relative',
+    gap: 16,
+  },
+  cardOrbTop: {
+    position: 'absolute',
+    width: 170,
+    height: 170,
+    borderRadius: 85,
+    backgroundColor: 'rgba(255, 255, 255, 0.13)',
+    top: -65,
+    right: -45,
+  },
+  cardOrbBottom: {
+    position: 'absolute',
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    bottom: -45,
+    left: 30,
+  },
+  readerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   avatarHalo: {
-    width: 92,
-    height: 92,
-    borderRadius: 46,
+    width: 76,
+    height: 76,
+    borderRadius: 38,
     backgroundColor: 'rgba(255, 255, 255, 0.22)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   avatarWhiteCircle: {
-    width: 78,
-    height: 78,
-    borderRadius: 39,
+    width: 64,
+    height: 64,
+    borderRadius: 32,
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.18,
-    shadowRadius: 12,
-    elevation: 6,
   },
   avatarLetter: {
     color: '#2563EB',
-    fontSize: 34,
+    fontSize: 28,
     fontWeight: '800',
   },
-  heroName: {
+  readerInfo: {
+    flex: 1,
+    marginLeft: 16,
+    alignItems: 'flex-start',
+  },
+  readerName: {
     color: '#FFFFFF',
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: '800',
-    letterSpacing: -0.4,
-    marginTop: 12,
-  },
-  handleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    gap: 8,
-    marginTop: 6,
+    letterSpacing: -0.3,
   },
   glassHandlePill: {
-    paddingHorizontal: 11,
-    paddingVertical: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
     borderRadius: 999,
     borderWidth: 1,
+    marginTop: 4,
   },
   handleText: {
     color: '#FFFFFF',
     fontSize: 12,
     fontWeight: '700',
   },
-  emailText: {
+  readerEmail: {
     color: 'rgba(255, 255, 255, 0.88)',
     fontSize: 13,
+    marginTop: 4,
   },
-  heroWaveWrap: {
-    position: 'absolute',
-    bottom: -1,
-    left: 0,
-    right: 0,
-    height: 44,
+  milestoneGlassBox: {
+    borderRadius: 16,
+    borderWidth: 1,
+    padding: 12,
+    gap: 8,
   },
-  bodyWrap: {
-    marginTop: -44,
+  milestoneTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  milestoneLabelGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  milestoneTitle: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  milestoneHint: {
+    color: 'rgba(255, 255, 255, 0.85)',
+    fontSize: 11,
+    fontWeight: '500',
+  },
+  progressTrack: {
+    height: 6,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255, 255, 255, 0.25)',
+    overflow: 'hidden',
+  },
+  progressFill: {
+    height: '100%',
+    borderRadius: 999,
+    backgroundColor: '#FFFFFF',
   },
   statsRow: {
     flexDirection: 'row',
@@ -911,19 +922,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  noticeBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-  },
   card: {
-    borderWidth: 1,
+    borderWidth: 1.5,
   },
   editHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
+  },
+  editIconBadge: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   nameRow: {
     flexDirection: 'row',
@@ -933,27 +944,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 10,
     marginTop: 4,
-  },
-  milestoneRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  milestoneBadge: {
-    width: 48,
-    height: 48,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  progressTrack: {
-    height: 8,
-    borderRadius: 999,
-    marginTop: 14,
-    overflow: 'hidden',
-  },
-  progressFill: {
-    height: '100%',
-    borderRadius: 999,
   },
   bentoGrid: {
     flexDirection: 'row',
@@ -965,7 +955,7 @@ const styles = StyleSheet.create({
   bentoCard: {
     borderWidth: 1.5,
     padding: 16,
-    minHeight: 132,
+    minHeight: 130,
     justifyContent: 'space-between',
   },
   bentoTopRow: {
@@ -999,12 +989,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 999,
-  },
-  menuIconBox: {
-    width: 40,
-    height: 40,
-    borderRadius: 13,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
 });
