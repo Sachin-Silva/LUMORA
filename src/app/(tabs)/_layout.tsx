@@ -2,7 +2,6 @@ import Feather from '@expo/vector-icons/Feather';
 import { Tabs } from 'expo-router';
 import { Platform, StyleSheet, View } from 'react-native';
 
-import { useAppSelector } from '@/store/hooks';
 import { useAppTheme } from '@/theme/useAppTheme';
 
 function TabIconBadge({
@@ -31,7 +30,6 @@ function TabIconBadge({
 
 export default function TabsLayout() {
   const theme = useAppTheme();
-  const favouritesCount = useAppSelector((state) => state.favourites.order.length);
 
   return (
     <Tabs
@@ -76,12 +74,6 @@ export default function TabsLayout() {
         name="favourites"
         options={{
           title: 'Favourites',
-          tabBarBadge: favouritesCount > 0 ? favouritesCount : undefined,
-          tabBarBadgeStyle: {
-            backgroundColor: theme.colors.primary,
-            color: '#FFFFFF',
-            fontWeight: '700',
-          },
           tabBarIcon: ({ color, size, focused }) => (
             <TabIconBadge
               name="bookmark"
