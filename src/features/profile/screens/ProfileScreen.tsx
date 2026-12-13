@@ -46,40 +46,6 @@ const editProfileSchema = z.object({
 
 type EditProfileValues = z.infer<typeof editProfileSchema>;
 
-function getReaderMilestone(savedCount: number, journalCount: number) {
-  const score = savedCount + journalCount;
-  if (score >= 12) {
-    return {
-      title: 'Literary Archivist',
-      subtitle: 'Your reading journal is thriving',
-      progress: 1,
-      icon: 'award' as FeatherIconName,
-    };
-  }
-  if (score >= 6) {
-    return {
-      title: 'Book Curator',
-      subtitle: `${12 - score} more to reach Archivist`,
-      progress: score / 12,
-      icon: 'star' as FeatherIconName,
-    };
-  }
-  if (score >= 2) {
-    return {
-      title: 'Avid Reader',
-      subtitle: `${6 - score} more to reach Book Curator`,
-      progress: score / 6,
-      icon: 'bookmark' as FeatherIconName,
-    };
-  }
-  return {
-    title: 'Curious Explorer',
-    subtitle: 'Save books & notes to level up',
-    progress: Math.max(0.16, score / 2),
-    icon: 'compass' as FeatherIconName,
-  };
-}
-
 function FloatingStatCard({
   icon,
   label,
@@ -295,8 +261,6 @@ export function ProfileScreen() {
   const firstLetter = user
     ? (user.firstName?.trim()?.[0] || user.username.trim()?.[0] || 'L').toUpperCase()
     : 'L';
-
-  const milestone = getReaderMilestone(totalFavourites, totalNotes + totalPhotos);
 
   const {
     control,
@@ -524,33 +488,6 @@ export function ProfileScreen() {
                     {user.email}
                   </Text>
                 ) : null}
-              </View>
-            </View>
-
-            {/* Integrated Luminous Reader Milestone Strip */}
-            <View
-              style={[
-                styles.milestoneGlassBox,
-                {
-                  backgroundColor: theme.colors.glassBg,
-                  borderColor: theme.colors.glassBorder,
-                },
-              ]}
-            >
-              <View style={styles.milestoneTop}>
-                <View style={styles.milestoneLabelGroup}>
-                  <Feather name={milestone.icon} size={14} color="#FFFFFF" />
-                  <Text style={styles.milestoneTitle}>{milestone.title}</Text>
-                </View>
-                <Text style={styles.milestoneHint}>{milestone.subtitle}</Text>
-              </View>
-              <View style={styles.progressTrack}>
-                <View
-                  style={[
-                    styles.progressFill,
-                    { width: `${Math.round(milestone.progress * 100)}%` },
-                  ]}
-                />
               </View>
             </View>
           </LinearGradient>
@@ -862,45 +799,6 @@ const styles = StyleSheet.create({
     color: 'rgba(255, 255, 255, 0.88)',
     fontSize: 13,
     marginTop: 4,
-  },
-  milestoneGlassBox: {
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 14,
-    gap: 10,
-  },
-  milestoneTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    flexWrap: 'wrap',
-    gap: 6,
-  },
-  milestoneLabelGroup: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  milestoneTitle: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  milestoneHint: {
-    color: 'rgba(255, 255, 255, 0.85)',
-    fontSize: 11,
-    fontWeight: '500',
-  },
-  progressTrack: {
-    height: 6,
-    borderRadius: 999,
-    backgroundColor: 'rgba(255, 255, 255, 0.25)',
-    overflow: 'hidden',
-  },
-  progressFill: {
-    height: '100%',
-    borderRadius: 999,
-    backgroundColor: '#FFFFFF',
   },
   statsRow: {
     flexDirection: 'row',
