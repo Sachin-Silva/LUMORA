@@ -1,5 +1,5 @@
 import Feather from '@expo/vector-icons/Feather';
-import { Pressable, StyleSheet } from 'react-native';
+import { type GestureResponderEvent, Pressable, StyleSheet } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -31,7 +31,8 @@ export function AnimatedHeartButton({
     transform: [{ scale: scale.value }],
   }));
 
-  const handlePress = () => {
+  const handlePress = (event?: GestureResponderEvent) => {
+    event?.stopPropagation?.();
     scale.set(
       withSequence(
         withSpring(1.32, { damping: 8, stiffness: 320 }),

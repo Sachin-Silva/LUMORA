@@ -1,7 +1,7 @@
 import Feather from '@expo/vector-icons/Feather';
 import { Image } from 'expo-image';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -43,9 +43,9 @@ export function FavouriteBookCard({
 
   const formattedDate = book.note?.updatedAt
     ? new Date(book.note.updatedAt).toLocaleDateString(undefined, {
-        month: 'short',
-        day: 'numeric',
-      })
+      month: 'short',
+      day: 'numeric',
+    })
     : null;
 
   const animatedStyle = useAnimatedStyle(() => ({
@@ -68,7 +68,7 @@ export function FavouriteBookCard({
         onPressOut={() => {
           scale.set(withTiming(1, SMOOTH_OUT));
         }}
-        accessibilityRole="button"
+        accessibilityRole={Platform.OS === 'web' ? undefined : 'button'}
         accessibilityLabel={`Open saved book ${book.title} by ${book.author}`}
         testID={`fav-card-${book.id}`}
         style={[

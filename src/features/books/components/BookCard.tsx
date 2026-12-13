@@ -1,6 +1,6 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -61,7 +61,7 @@ export function BookCard({
         onPressOut={() => {
           scale.set(withTiming(1, SMOOTH_OUT));
         }}
-        accessibilityRole="button"
+        accessibilityRole={Platform.OS === 'web' ? undefined : 'button'}
         accessibilityLabel={`Open details for ${book.title} by ${book.author}`}
         testID={`book-card-${book.id}`}
         style={({ pressed }) => [

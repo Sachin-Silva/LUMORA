@@ -1,6 +1,6 @@
 import Feather from '@expo/vector-icons/Feather';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -57,7 +57,7 @@ export function FeaturedBookBanner({
         onPressOut={() => {
           scale.set(withTiming(1, SMOOTH_TIMING));
         }}
-        accessibilityRole="button"
+        accessibilityRole={Platform.OS === 'web' ? undefined : 'button'}
         accessibilityLabel={`Featured book: ${book.title} by ${book.author}`}
         style={styles.pressWrap}
       >
