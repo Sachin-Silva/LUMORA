@@ -2,7 +2,7 @@ import Feather from '@expo/vector-icons/Feather';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Link } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import {
   KeyboardAvoidingView,
@@ -15,20 +15,19 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import Animated, {
-  Easing,
   useAnimatedStyle,
   useSharedValue,
-  withRepeat,
-  withTiming,
+  withSpring,
 } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
+import { CelestialOrbArt } from '@/components/CelestialOrbArt';
 import { FadeInView } from '@/components/FadeInView';
 import { Input } from '@/components/Input';
 import { LumoraLogo } from '@/components/LumoraLogo';
-import { WaveHeader } from '@/components/WaveHeader';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { setPersistedThemeMode } from '@/theme/theme.slice';
 import { useAppTheme } from '@/theme/useAppTheme';
 import { useLoginMutation } from '../auth.api';
 import { loginSchema, type LoginFormValues } from '../auth.schema';
@@ -42,22 +41,14 @@ export function LoginScreen() {
   const registrationNotice = useAppSelector((state) => state.auth.registrationNotice);
   const [login, { isLoading }] = useLoginMutation();
   const [serverError, setServerError] = useState<string | null>(null);
+  const [rememberMe, setRememberMe] = useState(true);
   const [signupHovered, setSignupHovered] = useState(false);
+  const [themeBtnHovered, setThemeBtnHovered] = useState(false);
 
-  const logoFloat = useSharedValue(0);
+  const checkScale = useSharedValue(1);
 
-  useEffect(() => {
-    logoFloat.set(
-      withRepeat(
-        withTiming(-5, { duration: 2400, easing: Easing.inOut(Easing.ease) }),
-        -1,
-        true
-      )
-    );
-  }, [logoFloat]);
-
-  const logoAnimatedStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: logoFloat.value }],
+  const checkAnimatedStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: checkScale.value }],
   }));
 
   const {
@@ -78,6 +69,7 @@ export function LoginScreen() {
       const response = await login({
         username: values.username.trim(),
         password: values.password,
+        expiresInMins: rememberMe ? 1440 : 60,
       }).unwrap();
 
       await dispatch(
@@ -106,6 +98,20 @@ export function LoginScreen() {
     }
   };
 
+  const handleToggleRemember = () => {
+    checkScale.set(withSpring(0.84, { damping: 12, stiffness: 380 }));
+    setTimeout(() => {
+      checkScale.set(withSpring(1, { damping: 12, stiffness: 320 }));
+    }, 80);
+    setRememberMe((prev) => !prev);
+  };
+
+  const handleToggleTheme = () => {
+    void dispatch(setPersistedThemeMode(theme.isDark ? 'light' : 'dark'));
+  };
+
+  const cardSurface = theme.isDark ? '#0B1222' : '#F8FBFF';
+
   const content = (
     <View
       style={[
@@ -115,34 +121,99 @@ export function LoginScreen() {
           theme.shadows.card,
           { borderColor: theme.colors.border },
         ],
-        { backgroundColor: theme.colors.surface },
+        { backgroundColor: cardSurface },
       ]}
     >
-      <WaveHeader minHeight={276}>
-        <SafeAreaView edges={isDesktop ? [] : ['top']} style={styles.heroInner}>
-          <FadeInView offsetY={10} style={styles.heroCenter}>
-            <Animated.View style={logoAnimatedStyle}>
-              <LumoraLogo size={72} variant="white" />
-            </Animated.View>
-
-            <Text style={styles.welcomeTitle}>Welcome</Text>
-            <Text style={styles.welcomeSubtitle}>Sign in to continue</Text>
-          </FadeInView>
-        </SafeAreaView>
-      </WaveHeader>
-
+      {/* Subtle decorative sky-blue ambient glow top-right */}
       <View
+        pointerEvents="none"
         style={[
-          styles.formSheet,
+          styles.ambientGlow,
           {
-            backgroundColor: theme.colors.surface,
-            paddingHorizontal: theme.spacing.xl,
+            backgroundColor: theme.isDark
+              ? 'rgba(56, 189, 248, 0.12)'
+              : 'rgba(56, 189, 248, 0.18)',
           },
         ]}
+      />
+
+      <SafeAreaView
+        edges={isDesktop ? [] : ['top', 'bottom']}
+        style={[styles.inner, { paddingHorizontal: theme.spacing.xl }]}
       >
-        <View style={styles.formCenter}>
+        {/* Minimal top bar: Brand mark + Light/Dark toggle */}
+        <View style={styles.topRow}>
+          <View style={styles.brandChip}>
+            <LumoraLogo size={28} variant={theme.isDark ? 'white' : 'brand'} />
+            <Text
+              style={[
+                theme.typography.captionBold,
+                {
+                  color: theme.colors.text,
+                  letterSpacing: 1.4,
+                  marginLeft: 8,
+                },
+              ]}
+            >
+              LUMORA
+            </Text>
+          </View>
+
+          <Pressable
+            onPress={handleToggleTheme}
+            onHoverIn={() => setThemeBtnHovered(true)}
+            onHoverOut={() => setThemeBtnHovered(false)}
+            accessibilityRole="button"
+            accessibilityLabel={
+              theme.isDark ? 'Switch to light mode' : 'Switch to dark mode'
+            }
+            style={[
+              styles.themeToggleBtn,
+              themeBtnHovered && theme.shadows.subtle,
+              {
+                backgroundColor: themeBtnHovered
+                  ? theme.colors.primarySoft
+                  : theme.colors.surface,
+                borderColor: themeBtnHovered
+                  ? theme.colors.primary
+                  : theme.colors.border,
+              },
+            ]}
+          >
+            <Feather
+              name={theme.isDark ? 'sun' : 'moon'}
+              size={18}
+              color={theme.colors.primary}
+            />
+          </Pressable>
+        </View>
+
+        {/* Asymmetrical Editorial Header: Bold Left Title + Floating 3D Sky Orb */}
+        <FadeInView offsetY={12} style={styles.heroRow}>
+          <View style={styles.heroTextCol}>
+            <Text style={[styles.heroHeadline, { color: theme.colors.text }]}>
+              Welcome{'\n'}Back!
+            </Text>
+            <Text
+              style={[
+                theme.typography.body,
+                {
+                  color: theme.colors.textSecondary,
+                  marginTop: 8,
+                },
+              ]}
+            >
+              Sign in to continue
+            </Text>
+          </View>
+
+          <CelestialOrbArt size={114} isDark={theme.isDark} />
+        </FadeInView>
+
+        {/* Form Body */}
+        <View style={styles.formArea}>
           {registrationNotice ? (
-            <FadeInView delay={40}>
+            <FadeInView delay={30}>
               <View
                 style={[
                   styles.banner,
@@ -176,7 +247,7 @@ export function LoginScreen() {
           ) : null}
 
           {serverError ? (
-            <FadeInView delay={40}>
+            <FadeInView delay={30}>
               <View
                 style={[
                   styles.banner,
@@ -202,15 +273,14 @@ export function LoginScreen() {
             </FadeInView>
           ) : null}
 
-          <FadeInView delay={70} style={{ gap: 18 }}>
+          <FadeInView delay={70} style={{ gap: 14 }}>
             <Controller
               control={control}
               name="username"
               render={({ field: { onChange, onBlur, value } }) => (
                 <Input
-                  label="Username"
                   leftIcon="user"
-                  placeholder="Enter your username"
+                  placeholder="Username"
                   autoCapitalize="none"
                   autoCorrect={false}
                   textContentType="username"
@@ -228,9 +298,8 @@ export function LoginScreen() {
               name="password"
               render={({ field: { onChange, onBlur, value } }) => (
                 <Input
-                  label="Password"
                   leftIcon="lock"
-                  placeholder="Enter your password"
+                  placeholder="Password"
                   isPassword
                   autoCapitalize="none"
                   textContentType="password"
@@ -243,10 +312,44 @@ export function LoginScreen() {
               )}
             />
 
-            <View style={{ marginTop: 8 }}>
+            {/* Clean interactive Remember Me toggle */}
+            <Pressable
+              onPress={handleToggleRemember}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: rememberMe }}
+              style={styles.rememberRow}
+            >
+              <Animated.View
+                style={[
+                  styles.checkbox,
+                  checkAnimatedStyle,
+                  {
+                    backgroundColor: rememberMe
+                      ? theme.colors.primary
+                      : theme.colors.surface,
+                    borderColor: rememberMe
+                      ? theme.colors.primary
+                      : theme.colors.border,
+                  },
+                ]}
+              >
+                {rememberMe ? (
+                  <Feather name="check" size={13} color="#FFFFFF" />
+                ) : null}
+              </Animated.View>
+              <Text
+                style={[
+                  theme.typography.caption,
+                  { color: theme.colors.textSecondary, marginLeft: 10 },
+                ]}
+              >
+                Remember me
+              </Text>
+            </Pressable>
+
+            <View style={{ marginTop: 6 }}>
               <Button
-                label="Sign In"
-                icon="arrow-right"
+                label="Login"
                 onPress={handleSubmit(onSubmit)}
                 loading={isLoading}
                 fullWidth
@@ -256,9 +359,10 @@ export function LoginScreen() {
           </FadeInView>
         </View>
 
-        <FadeInView delay={150}>
-          <View style={[styles.footerRow, { marginTop: theme.spacing.xl }]}>
-            <Text style={[theme.typography.body, { color: theme.colors.textSecondary }]}>
+        {/* Bottom Footer */}
+        <FadeInView delay={140}>
+          <View style={styles.footerRow}>
+            <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
               Don&apos;t have an account?{' '}
             </Text>
             <Link href="/register" asChild>
@@ -269,12 +373,11 @@ export function LoginScreen() {
               >
                 <Text
                   style={[
-                    theme.typography.bodyMedium,
+                    theme.typography.captionBold,
                     {
                       color: signupHovered
                         ? theme.colors.accent
                         : theme.colors.primary,
-                      fontWeight: '700',
                       textDecorationLine: signupHovered ? 'underline' : 'none',
                     },
                   ]}
@@ -285,7 +388,7 @@ export function LoginScreen() {
             </Link>
           </View>
         </FadeInView>
-      </View>
+      </SafeAreaView>
     </View>
   );
 
@@ -294,7 +397,7 @@ export function LoginScreen() {
       colors={
         isDesktop
           ? theme.colors.gradientSoft
-          : [theme.colors.surface, theme.colors.surface]
+          : [cardSurface, cardSurface]
       }
       style={styles.flex}
     >
@@ -327,49 +430,72 @@ const styles = StyleSheet.create({
   desktopScrollContent: {
     justifyContent: 'center',
     alignItems: 'center',
-    paddingVertical: 28,
+    paddingVertical: 32,
     paddingHorizontal: 16,
   },
   shell: {
     flex: 1,
     width: '100%',
+    position: 'relative',
+    overflow: 'hidden',
   },
   desktopFrame: {
     flex: 0,
-    maxWidth: 430,
+    maxWidth: 420,
+    minHeight: 640,
     width: '100%',
     borderRadius: 34,
     borderWidth: 1,
-    overflow: 'hidden',
   },
-  heroInner: {
-    paddingTop: 42,
-    paddingHorizontal: 24,
-    alignItems: 'center',
+  ambientGlow: {
+    position: 'absolute',
+    width: 240,
+    height: 240,
+    borderRadius: 120,
+    top: -70,
+    right: -65,
   },
-  heroCenter: {
-    alignItems: 'center',
-  },
-  welcomeTitle: {
-    color: '#FFFFFF',
-    fontSize: 32,
-    fontWeight: '700',
-    letterSpacing: -0.3,
-    marginTop: 14,
-  },
-  welcomeSubtitle: {
-    color: 'rgba(255, 255, 255, 0.92)',
-    fontSize: 15,
-    fontWeight: '400',
-    marginTop: 4,
-  },
-  formSheet: {
+  inner: {
     flex: 1,
     justifyContent: 'space-between',
     paddingTop: 22,
-    paddingBottom: 32,
+    paddingBottom: 26,
   },
-  formCenter: {
+  topRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  brandChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  themeToggleBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  heroRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 24,
+    marginBottom: 24,
+  },
+  heroTextCol: {
+    flex: 1,
+    paddingRight: 8,
+  },
+  heroHeadline: {
+    fontSize: 34,
+    lineHeight: 40,
+    fontWeight: '800',
+    letterSpacing: -0.8,
+  },
+  formArea: {
     flex: 1,
     justifyContent: 'center',
   },
@@ -378,13 +504,28 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderWidth: 1,
   },
+  rememberRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 44,
+    alignSelf: 'flex-start',
+  },
+  checkbox: {
+    width: 22,
+    height: 22,
+    borderRadius: 7,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   footerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    marginTop: 20,
   },
   linkTouch: {
-    minHeight: 48,
+    minHeight: 44,
     justifyContent: 'center',
     paddingHorizontal: 4,
   },
