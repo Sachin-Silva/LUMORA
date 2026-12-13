@@ -13,30 +13,36 @@ LUMORA is a cross-platform React Native (Expo SDK 58 + TypeScript) book discover
 
 ### Core Features
 - **Authentication & Validation (`DummyJSON`)**: Login and simulated Registration (`POST /auth/login`, `GET /auth/me`, `POST /users/add`) validated via `react-hook-form` + `zod`. Auth tokens are stored strictly in device Keychain/Keystore using `expo-secure-store` (never AsyncStorage). Logout wipes the secure session cleanly.
-- **Typed Navigation (`Expo Router`)**: Separate `(auth)` stack and protected authenticated `(tabs)` + `book/[id]` stack using `Stack.Protected`. Bottom tabs include **Discover**, **Favourites** (with live count badge), and **Profile**. Book Details receives only a typed `id` route parameter and fetches its own full Open Library record.
-- **Open Library Discovery**: Browse curated genres (Fiction, Sci-Fi, Mystery, Fantasy, History, Philosophy) or search titles/authors with loading skeletons, error state with Retry, pull-to-refresh, and clear empty states.
+- **Typed Navigation (`Expo Router`)**: Separate `(auth)` stack and protected authenticated `(tabs)` + `book/[id]` stack using `Stack.Protected`. Bottom tabs include **Discover**, **Favourites**, and **Profile**. Book Details receives only a typed `id` route parameter and fetches its own full Open Library record.
+- **Open Library Discovery**: Browse curated genres (Fiction, Sci-Fi, Mystery, Fantasy, History, Philosophy) or search titles/authors with loading skeletons, error state with Retry, pull-to-refresh + **New Picks** pagination, and clear empty states.
 - **Persistent Reading List**: Add/remove favourites from Home, Details, or Favourites. Persisted across app restarts via `AsyncStorage` + Redux Toolkit listener middleware.
 - **Personal Notes & Photos (Twist)**: Attach, edit, or delete written notes (up to 500 characters, Zod-validated) and photos captured from the camera or selected from the photo library (`expo-image-picker`). Photos are copied from temporary OS cache into permanent app document storage via `expo-file-system` (`Paths.document`) so they survive app restarts. Denied and permanently-denied permissions surface an inline warning with **Try Again** / **Open Settings** (`Linking.openSettings()`).
 - **Design System & Accessibility**: Centralized Light/Dark theme tokens (`src/theme/tokens.ts`), **100% Feather icons** (`@expo/vector-icons/Feather`), responsive container sizing, and `≥ 48dp` touch targets across all controls.
 
 ### Bonus Features Implemented
-1. **Persisted Dark Mode Toggle**: Light / Dark / System selector in Profile, persisted across restarts in `AsyncStorage`.
-2. **Reanimated Spring Favourite Interaction**: Smooth spring-scale heart animation built with `react-native-reanimated` (`AnimatedHeartButton`).
-3. **React Native Testing Library Component Tests**: Component tests for `BookCard` and `PersonalNoteSection` in addition to 4 Jest unit test suites (21 passing tests total).
+1. **Persisted Dark Mode Toggle**: Instant Light / Dark theme switcher available on Login, Create Account, Discover, and Profile, persisted across restarts in `AsyncStorage`.
+2. **Reanimated Spring Favourite Interaction**: Smooth spring-scale heart animation built with `react-native-reanimated` (`AnimatedHeartButton`) plus spring tab indicators.
+3. **React Native Testing Library Component Tests**: Component tests for `BookCard` and `PersonalNoteSection` alongside 5 Jest unit test suites (**22 passing tests across 7 suites**).
 
 ---
 
 ## Screenshots
 
-> Add your screenshots to `docs/screenshots/` using the filenames below before submission.
+### Authentication & Dark Mode
 
-| Login | Home (Discover) | Book Details |
+| Login (Light) | Create Account | Login (Dark Mode) |
 | :---: | :---: | :---: |
-| ![Login](docs/screenshots/login.png) | ![Home](docs/screenshots/home.png) | ![Details](docs/screenshots/details.png) |
+| <img src="docs/screenshots/login.png" alt="Login Light" width="230" /> | <img src="docs/screenshots/register.png" alt="Create Account" width="230" /> | <img src="docs/screenshots/login-dark.png" alt="Login Dark Mode" width="230" /> |
 
-| Favourites (Reading List) | Personal Notes & Photos (Twist) | Dark Mode & Profile |
+### Discovery, Reading List & Profile
+
+| Discover (Fiction & Top Pick) | Genre Filtering (Mystery) | Favourites (Reading List) |
 | :---: | :---: | :---: |
-| ![Favourites](docs/screenshots/favourites.png) | ![Notes and Photos](docs/screenshots/notes-photos.png) | ![Profile](docs/screenshots/profile-dark.png) |
+| <img src="docs/screenshots/home.jpg" alt="Discover Home" width="230" /> | <img src="docs/screenshots/home-mystery.jpg" alt="Mystery Genre Filter" width="230" /> | <img src="docs/screenshots/favourites.jpg" alt="Favourites Reading List" width="230" /> |
+
+| Favourites (Notes & Photo Filter) | Profile & Inline Edit |
+| :---: | :---: |
+| <img src="docs/screenshots/favourites-notes.png" alt="Favourites Filtered by Notes" width="230" /> | <img src="docs/screenshots/profile.jpg" alt="Profile and Edit Drawer" width="230" /> |
 
 ---
 
