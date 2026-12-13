@@ -19,12 +19,11 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withRepeat,
-  withSpring,
   withTiming,
 } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button, type FeatherIconName } from '@/components/Button';
+import { Button } from '@/components/Button';
 import { FadeInView } from '@/components/FadeInView';
 import { Input } from '@/components/Input';
 import { LumoraLogo } from '@/components/LumoraLogo';
@@ -34,88 +33,6 @@ import { useAppTheme } from '@/theme/useAppTheme';
 import { useLoginMutation } from '../auth.api';
 import { loginSchema, type LoginFormValues } from '../auth.schema';
 import { persistAuthSession, setRegistrationNotice } from '../auth.slice';
-
-const HIGHLIGHTS: { icon: FeatherIconName; title: string; subtitle: string }[] = [
-  { icon: 'compass', title: 'Discover', subtitle: 'Explore curated genres' },
-  { icon: 'bookmark', title: 'Collect', subtitle: 'Build your reading list' },
-  { icon: 'camera', title: 'Journal', subtitle: 'Add notes & photos' },
-];
-
-function FeatureHighlightTile({
-  icon,
-  title,
-  subtitle,
-}: {
-  icon: FeatherIconName;
-  title: string;
-  subtitle: string;
-}) {
-  const theme = useAppTheme();
-  const [hovered, setHovered] = useState(false);
-  const translateY = useSharedValue(0);
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: translateY.value }],
-  }));
-
-  return (
-    <Animated.View style={[styles.highlightWrap, animatedStyle]}>
-      <Pressable
-        onHoverIn={() => {
-          setHovered(true);
-          translateY.set(withSpring(-3, { damping: 14, stiffness: 320 }));
-        }}
-        onHoverOut={() => {
-          setHovered(false);
-          translateY.set(withSpring(0, { damping: 14, stiffness: 320 }));
-        }}
-        accessible={false}
-        style={[
-          styles.highlightCard,
-          hovered && theme.shadows.subtle,
-          {
-            backgroundColor: hovered
-              ? theme.colors.primarySoft
-              : theme.colors.surfaceElevated,
-            borderColor: hovered ? theme.colors.primaryLight : theme.colors.border,
-            borderRadius: theme.radii.md + 2,
-          },
-        ]}
-      >
-        <View
-          style={[
-            styles.highlightIconCircle,
-            { backgroundColor: theme.colors.surface },
-          ]}
-        >
-          <Feather name={icon} size={17} color={theme.colors.primary} />
-        </View>
-        <Text
-          style={[
-            theme.typography.captionBold,
-            { color: theme.colors.text, marginTop: 8, textAlign: 'center' },
-          ]}
-        >
-          {title}
-        </Text>
-        <Text
-          numberOfLines={2}
-          style={[
-            theme.typography.micro,
-            {
-              color: theme.colors.textSecondary,
-              marginTop: 2,
-              textAlign: 'center',
-              fontWeight: '400',
-            },
-          ]}
-        >
-          {subtitle}
-        </Text>
-      </Pressable>
-    </Animated.View>
-  );
-}
 
 export function LoginScreen() {
   const theme = useAppTheme();
@@ -201,11 +118,11 @@ export function LoginScreen() {
         { backgroundColor: theme.colors.surface },
       ]}
     >
-      <WaveHeader minHeight={262}>
+      <WaveHeader minHeight={276}>
         <SafeAreaView edges={isDesktop ? [] : ['top']} style={styles.heroInner}>
           <FadeInView offsetY={10} style={styles.heroCenter}>
             <Animated.View style={logoAnimatedStyle}>
-              <LumoraLogo size={68} variant="white" />
+              <LumoraLogo size={72} variant="white" />
             </Animated.View>
 
             <Text style={styles.welcomeTitle}>Welcome</Text>
@@ -223,7 +140,7 @@ export function LoginScreen() {
           },
         ]}
       >
-        <View>
+        <View style={styles.formCenter}>
           {registrationNotice ? (
             <FadeInView delay={40}>
               <View
@@ -285,7 +202,7 @@ export function LoginScreen() {
             </FadeInView>
           ) : null}
 
-          <FadeInView delay={70} style={{ gap: 16 }}>
+          <FadeInView delay={70} style={{ gap: 18 }}>
             <Controller
               control={control}
               name="username"
@@ -326,7 +243,7 @@ export function LoginScreen() {
               )}
             />
 
-            <View style={{ marginTop: 6 }}>
+            <View style={{ marginTop: 8 }}>
               <Button
                 label="Sign In"
                 icon="arrow-right"
@@ -337,47 +254,12 @@ export function LoginScreen() {
               />
             </View>
           </FadeInView>
-
-          {/* Pleasant, welcoming feature highlight strip */}
-          <FadeInView delay={140} style={{ marginTop: theme.spacing.xl }}>
-            <View style={styles.sectionDivider}>
-              <View
-                style={[styles.dividerLine, { backgroundColor: theme.colors.border }]}
-              />
-              <Text
-                style={[
-                  theme.typography.micro,
-                  {
-                    color: theme.colors.textMuted,
-                    marginHorizontal: theme.spacing.sm,
-                    letterSpacing: 0.8,
-                  },
-                ]}
-              >
-                YOUR READING COMPANION
-              </Text>
-              <View
-                style={[styles.dividerLine, { backgroundColor: theme.colors.border }]}
-              />
-            </View>
-
-            <View style={[styles.highlightsRow, { marginTop: theme.spacing.md }]}>
-              {HIGHLIGHTS.map((item) => (
-                <FeatureHighlightTile
-                  key={item.title}
-                  icon={item.icon}
-                  title={item.title}
-                  subtitle={item.subtitle}
-                />
-              ))}
-            </View>
-          </FadeInView>
         </View>
 
-        <FadeInView delay={190}>
+        <FadeInView delay={150}>
           <View style={[styles.footerRow, { marginTop: theme.spacing.xl }]}>
             <Text style={[theme.typography.body, { color: theme.colors.textSecondary }]}>
-              New here?{' '}
+              Don&apos;t have an account?{' '}
             </Text>
             <Link href="/register" asChild>
               <Pressable
@@ -397,7 +279,7 @@ export function LoginScreen() {
                     },
                   ]}
                 >
-                  Create an account
+                  Sign up
                 </Text>
               </Pressable>
             </Link>
@@ -461,7 +343,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   heroInner: {
-    paddingTop: 36,
+    paddingTop: 42,
     paddingHorizontal: 24,
     alignItems: 'center',
   },
@@ -470,10 +352,10 @@ const styles = StyleSheet.create({
   },
   welcomeTitle: {
     color: '#FFFFFF',
-    fontSize: 31,
+    fontSize: 32,
     fontWeight: '700',
     letterSpacing: -0.3,
-    marginTop: 12,
+    marginTop: 14,
   },
   welcomeSubtitle: {
     color: 'rgba(255, 255, 255, 0.92)',
@@ -484,41 +366,17 @@ const styles = StyleSheet.create({
   formSheet: {
     flex: 1,
     justifyContent: 'space-between',
-    paddingTop: 12,
-    paddingBottom: 28,
+    paddingTop: 22,
+    paddingBottom: 32,
+  },
+  formCenter: {
+    flex: 1,
+    justifyContent: 'center',
   },
   banner: {
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
-  },
-  sectionDivider: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  dividerLine: {
-    flex: 1,
-    height: 1,
-  },
-  highlightsRow: {
-    flexDirection: 'row',
-    gap: 10,
-  },
-  highlightWrap: {
-    flex: 1,
-  },
-  highlightCard: {
-    borderWidth: 1,
-    alignItems: 'center',
-    paddingVertical: 14,
-    paddingHorizontal: 8,
-  },
-  highlightIconCircle: {
-    width: 36,
-    height: 36,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   footerRow: {
     flexDirection: 'row',
