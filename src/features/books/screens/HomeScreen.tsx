@@ -110,10 +110,9 @@ export function HomeScreen() {
   const displayName = user
     ? `${user.firstName} ${user.lastName}`.trim() || user.username
     : 'Reader';
-  const initials = user
-    ? `${user.firstName?.[0] ?? ''}${user.lastName?.[0] ?? ''}`.toUpperCase() ||
-      user.username.slice(0, 2).toUpperCase()
-    : 'LR';
+  const firstLetter = user
+    ? (user.firstName?.trim()?.[0] || user.username.trim()?.[0] || 'L').toUpperCase()
+    : 'L';
 
   const greeting = getTimeOfDayGreeting();
 
@@ -251,8 +250,8 @@ export function HomeScreen() {
                 },
               ]}
             >
-              <Text style={[theme.typography.captionBold, { color: '#FFFFFF' }]}>
-                {initials}
+              <Text style={[theme.typography.subheading, { color: '#FFFFFF', fontWeight: '800' }]}>
+                {firstLetter}
               </Text>
             </Pressable>
           </View>

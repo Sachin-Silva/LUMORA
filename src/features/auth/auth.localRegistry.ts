@@ -103,3 +103,22 @@ export async function authenticateRegisteredAccount(
     },
   };
 }
+
+export async function updateRegisteredAccountProfile(
+  username: string,
+  updates: { firstName: string; lastName: string; email: string }
+): Promise<void> {
+  const accounts = await loadRegisteredAccounts();
+  const normalized = username.trim().toLowerCase();
+  const next = accounts.map((acc) =>
+    acc.username.trim().toLowerCase() === normalized
+      ? {
+          ...acc,
+          firstName: updates.firstName.trim(),
+          lastName: updates.lastName.trim(),
+          email: updates.email.trim(),
+        }
+      : acc
+  );
+  await writeRaw(JSON.stringify(next));
+}

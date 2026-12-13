@@ -1,6 +1,9 @@
 import { createAsyncThunk, createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
-import { LOCAL_TOKEN_PREFIX } from './auth.localRegistry';
+import {
+  LOCAL_TOKEN_PREFIX,
+  updateRegisteredAccountProfile,
+} from './auth.localRegistry';
 import {
   clearSecureSession,
   loadSecureSession,
@@ -84,6 +87,40 @@ export const logoutUser = createAsyncThunk('auth/logout', async () => {
   await clearSecureSession();
 });
 
+export interface UpdateProfilePayload {
+  firstName: string;
+  lastName: string;
+  email: string;
+}
+
+export const updateUserProfile = createAsyncThunk<
+  AuthUser | null,
+  UpdateProfilePayload
+>('auth/updateProfile', async (updates) => {
+  const stored = await loadSecureSession();
+  if (!stored) {
+    return null;
+  }
+
+  const updatedUser: AuthUser = {
+    ...stored.user,
+    firstName: updates.firstName.trim(),
+    lastName: updates.lastName.trim(),
+    email: updates.email.trim(),
+  };
+
+  await saveSecureSession({
+    ...stored,
+    user: updatedUser,
+  });
+
+  if (stored.accessToken.startsWith(LOCAL_TOKEN_PREFIX)) {
+    await updateRegisteredAccountProfile(updatedUser.username, updates);
+  }
+
+  return updatedUser;
+});
+
 const authSlice = createSlice({
   name: 'auth',
   initialState,
@@ -121,6 +158,11 @@ const authSlice = createSlice({
         state.user = null;
         state.accessToken = null;
         state.isReturningUser = true;
+      })
+      .addCase(updateUserProfile.fulfilled, (state, action) => {
+        if (action.payload) {
+          state.user = action.payload;
+        }
       });
   },
 });

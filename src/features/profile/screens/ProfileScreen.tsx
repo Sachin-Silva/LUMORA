@@ -1,8 +1,9 @@
 import Feather from '@expo/vector-icons/Feather';
-import { Image } from 'expo-image';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { Controller, useForm } from 'react-hook-form';
 import {
   Pressable,
   ScrollView,
@@ -13,16 +14,34 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
+import { z } from 'zod';
 
 import { Button, type FeatherIconName } from '@/components/Button';
 import { FadeInView } from '@/components/FadeInView';
+import { Input } from '@/components/Input';
 import { LumoraLogo } from '@/components/LumoraLogo';
-import { logoutUser } from '@/features/auth/auth.slice';
+import { logoutUser, updateUserProfile } from '@/features/auth/auth.slice';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { setPersistedThemeMode } from '@/theme/theme.slice';
 import type { ThemeMode } from '@/theme/tokens';
 import { useAppTheme } from '@/theme/useAppTheme';
 import { confirmAction } from '@/utils/confirm';
+
+const editProfileSchema = z.object({
+  firstName: z
+    .string()
+    .trim()
+    .min(2, 'First name must be at least 2 characters')
+    .max(40, 'First name is too long'),
+  lastName: z
+    .string()
+    .trim()
+    .min(2, 'Last name must be at least 2 characters')
+    .max(40, 'Last name is too long'),
+  email: z.string().trim().email('Please enter a valid email address'),
+});
+
+type EditProfileValues = z.infer<typeof editProfileSchema>;
 
 const THEME_OPTIONS: { mode: ThemeMode; label: string; icon: FeatherIconName }[] = [
   { mode: 'light', label: 'Light', icon: 'sun' },
@@ -73,7 +92,12 @@ function ActionRow({
         <Feather name={icon} size={17} color={theme.colors.primary} />
       </View>
       <View style={styles.actionTextCol}>
-        <Text style={[theme.typography.bodyMedium, { color: theme.colors.text, fontWeight: '600' }]}>
+        <Text
+          style={[
+            theme.typography.bodyMedium,
+            { color: theme.colors.text, fontWeight: '600' },
+          ]}
+        >
           {title}
         </Text>
         <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
@@ -101,6 +125,10 @@ export function ProfileScreen() {
   const favouriteItems = useAppSelector((state) => state.favourites.items);
   const favouriteOrder = useAppSelector((state) => state.favourites.order);
 
+  const [isEditingProfile, setIsEditingProfile] = useState(false);
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [saveNotice, setSaveNotice] = useState<string | null>(null);
+
   const totalFavourites = favouriteOrder.length;
   const totalNotes = Object.values(favouriteItems).filter((item) =>
     Boolean(item.note?.text?.trim())
@@ -112,10 +140,44 @@ export function ProfileScreen() {
   const fullName = user
     ? `${user.firstName} ${user.lastName}`.trim() || user.username
     : 'LUMORA Reader';
-  const initials = user
-    ? `${user.firstName?.[0] ?? ''}${user.lastName?.[0] ?? ''}`.toUpperCase() ||
-      user.username.slice(0, 2).toUpperCase()
-    : 'LR';
+  const firstLetter = user
+    ? (user.firstName?.trim()?.[0] || user.username.trim()?.[0] || 'L').toUpperCase()
+    : 'L';
+
+  const {
+    control,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<EditProfileValues>({
+    resolver: zodResolver(editProfileSchema),
+    defaultValues: {
+      firstName: user?.firstName ?? '',
+      lastName: user?.lastName ?? '',
+      email: user?.email ?? '',
+    },
+  });
+
+  const handleOpenEdit = () => {
+    setSaveNotice(null);
+    reset({
+      firstName: user?.firstName ?? '',
+      lastName: user?.lastName ?? '',
+      email: user?.email ?? '',
+    });
+    setIsEditingProfile(true);
+  };
+
+  const handleSaveProfile = async (values: EditProfileValues) => {
+    setSavingProfile(true);
+    try {
+      await dispatch(updateUserProfile(values)).unwrap();
+      setIsEditingProfile(false);
+      setSaveNotice('Profile updated successfully');
+    } finally {
+      setSavingProfile(false);
+    }
+  };
 
   const handleThemeChange = (mode: ThemeMode) => {
     void dispatch(setPersistedThemeMode(mode));
@@ -150,6 +212,7 @@ export function ProfileScreen() {
           isWide && styles.centered,
           { paddingBottom: theme.spacing.xxxl },
         ]}
+        keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
         <SafeAreaView edges={['top']} style={{ paddingHorizontal: theme.spacing.md, gap: 18 }}>
@@ -160,6 +223,38 @@ export function ProfileScreen() {
             </Text>
             <LumoraLogo size={26} variant={theme.isDark ? 'white' : 'brand'} />
           </View>
+
+          {saveNotice ? (
+            <FadeInView delay={20}>
+              <View
+                style={[
+                  styles.noticeBanner,
+                  {
+                    backgroundColor: theme.colors.successSoft,
+                    borderColor: theme.colors.success,
+                    borderRadius: theme.radii.md,
+                  },
+                ]}
+              >
+                <Feather name="check-circle" size={17} color={theme.colors.success} />
+                <Text
+                  style={[
+                    theme.typography.captionBold,
+                    { color: theme.colors.success, marginLeft: 8, flex: 1 },
+                  ]}
+                >
+                  {saveNotice}
+                </Text>
+                <Pressable
+                  onPress={() => setSaveNotice(null)}
+                  accessibilityLabel="Dismiss update notice"
+                  hitSlop={10}
+                >
+                  <Feather name="x" size={16} color={theme.colors.success} />
+                </Pressable>
+              </View>
+            </FadeInView>
+          ) : null}
 
           {/* Unified Reader Identity + Reading Metrics Card */}
           <FadeInView delay={30}>
@@ -175,24 +270,15 @@ export function ProfileScreen() {
               ]}
             >
               <View style={styles.identityTop}>
-                {user?.image ? (
-                  <View style={[styles.avatarRing, { borderColor: theme.colors.primaryLight }]}>
-                    <Image
-                      source={{ uri: user.image }}
-                      style={styles.avatarImage}
-                      contentFit="cover"
-                    />
-                  </View>
-                ) : (
-                  <LinearGradient
-                    colors={theme.colors.gradientButton}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 1 }}
-                    style={[styles.avatarFallback, theme.shadows.glow]}
-                  >
-                    <Text style={styles.avatarInitials}>{initials}</Text>
-                  </LinearGradient>
-                )}
+                {/* Crisp Single First-Letter Gradient Avatar */}
+                <LinearGradient
+                  colors={theme.colors.gradientButton}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={[styles.avatarCircle, theme.shadows.glow]}
+                >
+                  <Text style={styles.avatarLetter}>{firstLetter}</Text>
+                </LinearGradient>
 
                 <View style={styles.identityInfo}>
                   <Text
@@ -230,7 +316,128 @@ export function ProfileScreen() {
                     </Text>
                   ) : null}
                 </View>
+
+                <Pressable
+                  onPress={() =>
+                    isEditingProfile ? setIsEditingProfile(false) : handleOpenEdit()
+                  }
+                  accessibilityRole="button"
+                  accessibilityLabel={isEditingProfile ? 'Close edit profile' : 'Edit profile'}
+                  testID="edit-profile-toggle"
+                  style={[
+                    styles.editIconBtn,
+                    {
+                      backgroundColor: isEditingProfile
+                        ? theme.colors.primary
+                        : theme.colors.primarySoft,
+                    },
+                  ]}
+                >
+                  <Feather
+                    name={isEditingProfile ? 'x' : 'edit-2'}
+                    size={17}
+                    color={isEditingProfile ? '#FFFFFF' : theme.colors.primary}
+                  />
+                </Pressable>
               </View>
+
+              {/* Inline Edit Profile Form */}
+              {isEditingProfile ? (
+                <View
+                  style={[
+                    styles.editSection,
+                    {
+                      borderTopColor: theme.colors.border,
+                      backgroundColor: theme.colors.background,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      theme.typography.subheading,
+                      { color: theme.colors.text, marginBottom: 12 },
+                    ]}
+                  >
+                    Edit Profile
+                  </Text>
+
+                  <View style={{ gap: 12 }}>
+                    <View style={styles.nameRow}>
+                      <View style={styles.flex}>
+                        <Controller
+                          control={control}
+                          name="firstName"
+                          render={({ field: { onChange, onBlur, value } }) => (
+                            <Input
+                              compact
+                              label="First Name"
+                              placeholder="First name"
+                              value={value}
+                              onBlur={onBlur}
+                              onChangeText={onChange}
+                              error={errors.firstName?.message}
+                            />
+                          )}
+                        />
+                      </View>
+                      <View style={styles.flex}>
+                        <Controller
+                          control={control}
+                          name="lastName"
+                          render={({ field: { onChange, onBlur, value } }) => (
+                            <Input
+                              compact
+                              label="Last Name"
+                              placeholder="Last name"
+                              value={value}
+                              onBlur={onBlur}
+                              onChangeText={onChange}
+                              error={errors.lastName?.message}
+                            />
+                          )}
+                        />
+                      </View>
+                    </View>
+
+                    <Controller
+                      control={control}
+                      name="email"
+                      render={({ field: { onChange, onBlur, value } }) => (
+                        <Input
+                          compact
+                          label="Email Address"
+                          leftIcon="mail"
+                          placeholder="you@example.com"
+                          keyboardType="email-address"
+                          autoCapitalize="none"
+                          autoCorrect={false}
+                          value={value}
+                          onBlur={onBlur}
+                          onChangeText={onChange}
+                          error={errors.email?.message}
+                        />
+                      )}
+                    />
+
+                    <View style={styles.editBtnRow}>
+                      <Button
+                        label="Cancel"
+                        variant="outline"
+                        onPress={() => setIsEditingProfile(false)}
+                        style={styles.flex}
+                      />
+                      <Button
+                        label="Save Changes"
+                        icon="check"
+                        loading={savingProfile}
+                        onPress={handleSubmit(handleSaveProfile)}
+                        style={styles.flex}
+                        testID="save-profile-button"
+                      />
+                    </View>
+                  </View>
+                </View>
+              ) : null}
 
               {/* Integrated 3-Metric Strip */}
               <Pressable
@@ -350,7 +557,7 @@ export function ProfileScreen() {
             </View>
           </FadeInView>
 
-          {/* Clean Quick Shortcuts & App Info Card */}
+          {/* Clean Quick Shortcuts & Account Actions Card */}
           <FadeInView delay={140}>
             <View
               style={[
@@ -363,6 +570,13 @@ export function ProfileScreen() {
                 },
               ]}
             >
+              <ActionRow
+                icon="edit-2"
+                title="Edit Profile"
+                subtitle="Update your display name and email"
+                onPress={handleOpenEdit}
+                showDivider
+              />
               <ActionRow
                 icon="bookmark"
                 title="My Reading List"
@@ -426,7 +640,12 @@ function MetricColumn({
           {value}
         </Text>
       </View>
-      <Text style={[theme.typography.micro, { color: theme.colors.textSecondary, marginTop: 2 }]}>
+      <Text
+        style={[
+          theme.typography.micro,
+          { color: theme.colors.textSecondary, marginTop: 2 },
+        ]}
+      >
         {label}
       </Text>
     </View>
@@ -434,6 +653,9 @@ function MetricColumn({
 }
 
 const styles = StyleSheet.create({
+  flex: {
+    flex: 1,
+  },
   screen: {
     flex: 1,
     position: 'relative',
@@ -459,6 +681,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
+  noticeBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+  },
   identityCard: {
     borderWidth: 1,
     overflow: 'hidden',
@@ -468,41 +697,48 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: 20,
   },
-  avatarRing: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    borderWidth: 2.5,
-    padding: 2,
-    overflow: 'hidden',
-  },
-  avatarImage: {
-    width: '100%',
-    height: '100%',
+  avatarCircle: {
+    width: 68,
+    height: 68,
     borderRadius: 34,
-  },
-  avatarFallback: {
-    width: 70,
-    height: 70,
-    borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarInitials: {
+  avatarLetter: {
     color: '#FFFFFF',
-    fontSize: 24,
+    fontSize: 28,
     fontWeight: '800',
-    letterSpacing: 0.5,
   },
   identityInfo: {
     flex: 1,
     marginLeft: 16,
+    marginRight: 8,
     alignItems: 'flex-start',
   },
   handlePill: {
     paddingHorizontal: 10,
     paddingVertical: 3,
     borderRadius: 999,
+    marginTop: 4,
+  },
+  editIconBtn: {
+    width: 46,
+    height: 46,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  editSection: {
+    borderTopWidth: 1,
+    padding: 18,
+  },
+  nameRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  editBtnRow: {
+    flexDirection: 'row',
+    gap: 10,
     marginTop: 4,
   },
   metricsStrip: {
