@@ -20,11 +20,12 @@ import Animated, {
   withSpring,
 } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import Svg, { Path } from 'react-native-svg';
 
 import { Button } from '@/components/Button';
-import { CelestialOrbArt } from '@/components/CelestialOrbArt';
 import { FadeInView } from '@/components/FadeInView';
 import { Input } from '@/components/Input';
+import { LumoraHeroArt } from '@/components/LumoraHeroArt';
 import { LumoraLogo } from '@/components/LumoraLogo';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { setPersistedThemeMode } from '@/theme/theme.slice';
@@ -39,6 +40,7 @@ export function LoginScreen() {
   const isDesktop = width >= 640;
   const dispatch = useAppDispatch();
   const registrationNotice = useAppSelector((state) => state.auth.registrationNotice);
+  const isReturningUser = useAppSelector((state) => state.auth.isReturningUser);
   const [login, { isLoading }] = useLoginMutation();
   const [serverError, setServerError] = useState<string | null>(null);
   const [rememberMe, setRememberMe] = useState(true);
@@ -110,7 +112,8 @@ export function LoginScreen() {
     void dispatch(setPersistedThemeMode(theme.isDark ? 'light' : 'dark'));
   };
 
-  const cardSurface = theme.isDark ? '#0B1222' : '#F8FBFF';
+  const canvasBg = theme.isDark ? '#070D19' : '#EEF5FF';
+  const showWelcomeBack = isReturningUser || Boolean(registrationNotice);
 
   const content = (
     <View
@@ -121,36 +124,37 @@ export function LoginScreen() {
           theme.shadows.card,
           { borderColor: theme.colors.border },
         ],
-        { backgroundColor: cardSurface },
+        { backgroundColor: canvasBg },
       ]}
     >
-      {/* Subtle decorative sky-blue ambient glow top-right */}
-      <View
-        pointerEvents="none"
-        style={[
-          styles.ambientGlow,
-          {
-            backgroundColor: theme.isDark
-              ? 'rgba(56, 189, 248, 0.12)'
-              : 'rgba(56, 189, 248, 0.18)',
-          },
-        ]}
-      />
+      {/* Soft sculpted sky-blue wave wash in top background */}
+      <View style={styles.topBackdropWrap} pointerEvents="none">
+        <Svg width="100%" height="230" viewBox="0 0 420 230" preserveAspectRatio="none">
+          <Path
+            d="M0 0 H420 V142 C345 198, 250 132, 162 174 C92 208, 38 190, 0 165 Z"
+            fill={theme.isDark ? '#102242' : '#DCEEFF'}
+          />
+          <Path
+            d="M150 0 H420 V112 C355 152, 275 112, 208 136 C172 149, 152 108, 150 0 Z"
+            fill={theme.isDark ? 'rgba(56, 189, 248, 0.14)' : 'rgba(56, 189, 248, 0.22)'}
+          />
+        </Svg>
+      </View>
 
       <SafeAreaView
         edges={isDesktop ? [] : ['top', 'bottom']}
-        style={[styles.inner, { paddingHorizontal: theme.spacing.xl }]}
+        style={[styles.inner, { paddingHorizontal: theme.spacing.lg }]}
       >
-        {/* Minimal top bar: Brand mark + Light/Dark toggle */}
+        {/* Minimal top bar: Brand mark + Light/Dark switch */}
         <View style={styles.topRow}>
           <View style={styles.brandChip}>
-            <LumoraLogo size={28} variant={theme.isDark ? 'white' : 'brand'} />
+            <LumoraLogo size={26} variant={theme.isDark ? 'white' : 'brand'} />
             <Text
               style={[
                 theme.typography.captionBold,
                 {
                   color: theme.colors.text,
-                  letterSpacing: 1.4,
+                  letterSpacing: 1.5,
                   marginLeft: 8,
                 },
               ]}
@@ -169,7 +173,7 @@ export function LoginScreen() {
             }
             style={[
               styles.themeToggleBtn,
-              themeBtnHovered && theme.shadows.subtle,
+              theme.shadows.subtle,
               {
                 backgroundColor: themeBtnHovered
                   ? theme.colors.primarySoft
@@ -188,18 +192,18 @@ export function LoginScreen() {
           </Pressable>
         </View>
 
-        {/* Asymmetrical Editorial Header: Bold Left Title + Floating 3D Sky Orb */}
+        {/* Editorial Header: Contextual Welcome + Dimensional LUMORA Book Symbol */}
         <FadeInView offsetY={12} style={styles.heroRow}>
           <View style={styles.heroTextCol}>
             <Text style={[styles.heroHeadline, { color: theme.colors.text }]}>
-              Welcome{'\n'}Back!
+              {showWelcomeBack ? 'Welcome\nBack!' : 'Welcome'}
             </Text>
             <Text
               style={[
                 theme.typography.body,
                 {
                   color: theme.colors.textSecondary,
-                  marginTop: 8,
+                  marginTop: 6,
                 },
               ]}
             >
@@ -207,13 +211,24 @@ export function LoginScreen() {
             </Text>
           </View>
 
-          <CelestialOrbArt size={114} isDark={theme.isDark} />
+          <LumoraHeroArt size={106} isDark={theme.isDark} />
         </FadeInView>
 
-        {/* Form Body */}
-        <View style={styles.formArea}>
-          {registrationNotice ? (
-            <FadeInView delay={30}>
+        {/* Crisp Elevated White Form Card (keeps layout balanced & filled without clutter) */}
+        <FadeInView delay={70}>
+          <View
+            style={[
+              styles.formCard,
+              theme.shadows.card,
+              {
+                backgroundColor: theme.colors.surface,
+                borderColor: theme.colors.border,
+                borderRadius: theme.radii.xl,
+                padding: theme.spacing.xl,
+              },
+            ]}
+          >
+            {registrationNotice ? (
               <View
                 style={[
                   styles.banner,
@@ -243,11 +258,9 @@ export function LoginScreen() {
                   <Feather name="x" size={16} color={theme.colors.success} />
                 </Pressable>
               </View>
-            </FadeInView>
-          ) : null}
+            ) : null}
 
-          {serverError ? (
-            <FadeInView delay={30}>
+            {serverError ? (
               <View
                 style={[
                   styles.banner,
@@ -270,99 +283,99 @@ export function LoginScreen() {
                   {serverError}
                 </Text>
               </View>
-            </FadeInView>
-          ) : null}
+            ) : null}
 
-          <FadeInView delay={70} style={{ gap: 14 }}>
-            <Controller
-              control={control}
-              name="username"
-              render={({ field: { onChange, onBlur, value } }) => (
-                <Input
-                  leftIcon="user"
-                  placeholder="Username"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  textContentType="username"
-                  value={value}
-                  onBlur={onBlur}
-                  onChangeText={onChange}
-                  error={errors.username?.message}
-                  testID="login-username-input"
-                />
-              )}
-            />
+            <View style={{ gap: 16 }}>
+              <Controller
+                control={control}
+                name="username"
+                render={({ field: { onChange, onBlur, value } }) => (
+                  <Input
+                    label="Username"
+                    leftIcon="user"
+                    placeholder="Enter your username"
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    textContentType="username"
+                    value={value}
+                    onBlur={onBlur}
+                    onChangeText={onChange}
+                    error={errors.username?.message}
+                    testID="login-username-input"
+                  />
+                )}
+              />
 
-            <Controller
-              control={control}
-              name="password"
-              render={({ field: { onChange, onBlur, value } }) => (
-                <Input
-                  leftIcon="lock"
-                  placeholder="Password"
-                  isPassword
-                  autoCapitalize="none"
-                  textContentType="password"
-                  value={value}
-                  onBlur={onBlur}
-                  onChangeText={onChange}
-                  error={errors.password?.message}
-                  testID="login-password-input"
-                />
-              )}
-            />
+              <Controller
+                control={control}
+                name="password"
+                render={({ field: { onChange, onBlur, value } }) => (
+                  <Input
+                    label="Password"
+                    leftIcon="lock"
+                    placeholder="Enter your password"
+                    isPassword
+                    autoCapitalize="none"
+                    textContentType="password"
+                    value={value}
+                    onBlur={onBlur}
+                    onChangeText={onChange}
+                    error={errors.password?.message}
+                    testID="login-password-input"
+                  />
+                )}
+              />
 
-            {/* Clean interactive Remember Me toggle */}
-            <Pressable
-              onPress={handleToggleRemember}
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: rememberMe }}
-              style={styles.rememberRow}
-            >
-              <Animated.View
-                style={[
-                  styles.checkbox,
-                  checkAnimatedStyle,
-                  {
-                    backgroundColor: rememberMe
-                      ? theme.colors.primary
-                      : theme.colors.surface,
-                    borderColor: rememberMe
-                      ? theme.colors.primary
-                      : theme.colors.border,
-                  },
-                ]}
+              <Pressable
+                onPress={handleToggleRemember}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: rememberMe }}
+                style={styles.rememberRow}
               >
-                {rememberMe ? (
-                  <Feather name="check" size={13} color="#FFFFFF" />
-                ) : null}
-              </Animated.View>
-              <Text
-                style={[
-                  theme.typography.caption,
-                  { color: theme.colors.textSecondary, marginLeft: 10 },
-                ]}
-              >
-                Remember me
-              </Text>
-            </Pressable>
+                <Animated.View
+                  style={[
+                    styles.checkbox,
+                    checkAnimatedStyle,
+                    {
+                      backgroundColor: rememberMe
+                        ? theme.colors.primary
+                        : theme.colors.surface,
+                      borderColor: rememberMe
+                        ? theme.colors.primary
+                        : theme.colors.border,
+                    },
+                  ]}
+                >
+                  {rememberMe ? (
+                    <Feather name="check" size={13} color="#FFFFFF" />
+                  ) : null}
+                </Animated.View>
+                <Text
+                  style={[
+                    theme.typography.caption,
+                    { color: theme.colors.textSecondary, marginLeft: 10 },
+                  ]}
+                >
+                  Remember me
+                </Text>
+              </Pressable>
 
-            <View style={{ marginTop: 6 }}>
               <Button
                 label="Login"
+                icon="arrow-right"
                 onPress={handleSubmit(onSubmit)}
                 loading={isLoading}
                 fullWidth
                 testID="login-submit-button"
               />
             </View>
-          </FadeInView>
-        </View>
+          </View>
+        </FadeInView>
 
         {/* Bottom Footer */}
         <FadeInView delay={140}>
           <View style={styles.footerRow}>
-            <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
+            <Text style={[theme.typography.body, { color: theme.colors.textSecondary }]}>
               Don&apos;t have an account?{' '}
             </Text>
             <Link href="/register" asChild>
@@ -373,11 +386,12 @@ export function LoginScreen() {
               >
                 <Text
                   style={[
-                    theme.typography.captionBold,
+                    theme.typography.bodyMedium,
                     {
                       color: signupHovered
                         ? theme.colors.accent
                         : theme.colors.primary,
+                      fontWeight: '700',
                       textDecorationLine: signupHovered ? 'underline' : 'none',
                     },
                   ]}
@@ -397,7 +411,7 @@ export function LoginScreen() {
       colors={
         isDesktop
           ? theme.colors.gradientSoft
-          : [cardSurface, cardSurface]
+          : [canvasBg, canvasBg]
       }
       style={styles.flex}
     >
@@ -430,7 +444,7 @@ const styles = StyleSheet.create({
   desktopScrollContent: {
     justifyContent: 'center',
     alignItems: 'center',
-    paddingVertical: 32,
+    paddingVertical: 28,
     paddingHorizontal: 16,
   },
   shell: {
@@ -441,25 +455,24 @@ const styles = StyleSheet.create({
   },
   desktopFrame: {
     flex: 0,
-    maxWidth: 420,
-    minHeight: 640,
+    maxWidth: 430,
     width: '100%',
     borderRadius: 34,
     borderWidth: 1,
   },
-  ambientGlow: {
+  topBackdropWrap: {
     position: 'absolute',
-    width: 240,
-    height: 240,
-    borderRadius: 120,
-    top: -70,
-    right: -65,
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 230,
   },
   inner: {
     flex: 1,
-    justifyContent: 'space-between',
-    paddingTop: 22,
-    paddingBottom: 26,
+    justifyContent: 'center',
+    paddingTop: 20,
+    paddingBottom: 28,
+    gap: 20,
   },
   topRow: {
     flexDirection: 'row',
@@ -482,8 +495,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: 24,
-    marginBottom: 24,
+    paddingHorizontal: 4,
   },
   heroTextCol: {
     flex: 1,
@@ -495,9 +507,8 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     letterSpacing: -0.8,
   },
-  formArea: {
-    flex: 1,
-    justifyContent: 'center',
+  formCard: {
+    borderWidth: 1,
   },
   banner: {
     flexDirection: 'row',
@@ -509,6 +520,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     minHeight: 44,
     alignSelf: 'flex-start',
+    marginTop: -4,
   },
   checkbox: {
     width: 22,
@@ -522,10 +534,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 20,
   },
   linkTouch: {
-    minHeight: 44,
+    minHeight: 48,
     justifyContent: 'center',
     paddingHorizontal: 4,
   },

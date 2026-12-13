@@ -12,6 +12,7 @@ interface AuthState {
   accessToken: string | null;
   hydrated: boolean;
   registrationNotice: string | null;
+  isReturningUser: boolean;
 }
 
 const initialState: AuthState = {
@@ -19,6 +20,7 @@ const initialState: AuthState = {
   accessToken: null,
   hydrated: false,
   registrationNotice: null,
+  isReturningUser: false,
 };
 
 export const hydrateAuthSession = createAsyncThunk<StoredSession | null>(
@@ -81,6 +83,9 @@ const authSlice = createSlice({
   reducers: {
     setRegistrationNotice(state, action: PayloadAction<string | null>) {
       state.registrationNotice = action.payload;
+      if (action.payload) {
+        state.isReturningUser = true;
+      }
     },
   },
   extraReducers: (builder) => {
@@ -108,6 +113,7 @@ const authSlice = createSlice({
       .addCase(logoutUser.fulfilled, (state) => {
         state.user = null;
         state.accessToken = null;
+        state.isReturningUser = true;
       });
   },
 });
