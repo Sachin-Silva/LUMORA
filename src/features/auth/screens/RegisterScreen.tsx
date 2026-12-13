@@ -70,12 +70,12 @@ function PasswordStrengthMeter({ password }: { password: string }) {
       </View>
       <View style={styles.strengthMeta}>
         <Text style={[theme.typography.micro, { color: strengthColor }]}>
-          Strength: {strengthLabel}
+          {strengthLabel}
         </Text>
         <View style={styles.ruleHints}>
-          <RuleDot met={hasMinLen} label="8+ chars" />
-          <RuleDot met={hasLetter} label="Letter" />
-          <RuleDot met={hasNumber} label="Number" />
+          <RuleDot met={hasMinLen} label="8+" />
+          <RuleDot met={hasLetter} label="A-z" />
+          <RuleDot met={hasNumber} label="0-9" />
         </View>
       </View>
     </View>
@@ -177,13 +177,13 @@ export function RegisterScreen() {
     >
       {/* Matching sculpted sky-blue top wave wash */}
       <View style={styles.topBackdropWrap} pointerEvents="none">
-        <Svg width="100%" height="220" viewBox="0 0 420 220" preserveAspectRatio="none">
+        <Svg width="100%" height="150" viewBox="0 0 420 150" preserveAspectRatio="none">
           <Path
-            d="M0 0 H420 V136 C345 190, 250 126, 162 168 C92 200, 38 184, 0 158 Z"
+            d="M0 0 H420 V96 C345 134, 250 86, 162 118 C92 142, 38 128, 0 108 Z"
             fill={theme.isDark ? '#102242' : '#DCEEFF'}
           />
           <Path
-            d="M150 0 H420 V106 C355 146, 275 108, 208 130 C172 142, 152 104, 150 0 Z"
+            d="M160 0 H420 V74 C355 104, 275 76, 208 92 C174 100, 160 72, 160 0 Z"
             fill={theme.isDark ? 'rgba(56, 189, 248, 0.14)' : 'rgba(56, 189, 248, 0.22)'}
           />
         </Svg>
@@ -193,8 +193,8 @@ export function RegisterScreen() {
         edges={isDesktop ? [] : ['top', 'bottom']}
         style={[styles.inner, { paddingHorizontal: theme.spacing.lg }]}
       >
-        {/* Top Bar: Back + Light/Dark Switch */}
-        <View style={styles.topRow}>
+        {/* Compact Top Header: Back + Title + Emblem + Light/Dark Switch */}
+        <FadeInView offsetY={8} style={styles.topHeaderRow}>
           <Pressable
             onPress={() => router.back()}
             onHoverIn={() => setBackHovered(true)}
@@ -216,6 +216,23 @@ export function RegisterScreen() {
           >
             <Feather name="arrow-left" size={18} color={theme.colors.text} />
           </Pressable>
+
+          <View style={styles.titleCenterGroup}>
+            <LumoraHeroArt size={44} isDark={theme.isDark} />
+            <View style={{ marginLeft: 8 }}>
+              <Text style={[styles.headerTitle, { color: theme.colors.text }]}>
+                Create Account
+              </Text>
+              <Text
+                style={[
+                  theme.typography.caption,
+                  { color: theme.colors.textSecondary },
+                ]}
+              >
+                Start your reading journey
+              </Text>
+            </View>
+          </View>
 
           <Pressable
             onPress={handleToggleTheme}
@@ -244,32 +261,10 @@ export function RegisterScreen() {
               color={theme.colors.primary}
             />
           </Pressable>
-        </View>
-
-        {/* Matching Editorial Header + Dimensional LUMORA Book Symbol */}
-        <FadeInView offsetY={12} style={styles.heroRow}>
-          <View style={styles.heroTextCol}>
-            <Text style={[styles.heroHeadline, { color: theme.colors.text }]}>
-              Create{'\n'}Account
-            </Text>
-            <Text
-              style={[
-                theme.typography.body,
-                {
-                  color: theme.colors.textSecondary,
-                  marginTop: 6,
-                },
-              ]}
-            >
-              Start your reading journey
-            </Text>
-          </View>
-
-          <LumoraHeroArt size={96} isDark={theme.isDark} />
         </FadeInView>
 
-        {/* Matching Elevated White Form Card */}
-        <FadeInView delay={70}>
+        {/* Compact Elevated White Form Card — fits cleanly without scrolling */}
+        <FadeInView delay={60}>
           <View
             style={[
               styles.formCard,
@@ -278,7 +273,7 @@ export function RegisterScreen() {
                 backgroundColor: theme.colors.surface,
                 borderColor: theme.colors.border,
                 borderRadius: theme.radii.xl,
-                padding: theme.spacing.xl,
+                padding: theme.spacing.lg,
               },
             ]}
           >
@@ -290,12 +285,12 @@ export function RegisterScreen() {
                     backgroundColor: theme.colors.dangerSoft,
                     borderColor: theme.colors.danger,
                     borderRadius: theme.radii.md,
-                    padding: theme.spacing.sm,
-                    marginBottom: theme.spacing.md,
+                    padding: theme.spacing.xs + 2,
+                    marginBottom: theme.spacing.sm,
                   },
                 ]}
               >
-                <Feather name="alert-triangle" size={18} color={theme.colors.danger} />
+                <Feather name="alert-triangle" size={16} color={theme.colors.danger} />
                 <Text
                   style={[
                     theme.typography.caption,
@@ -307,7 +302,7 @@ export function RegisterScreen() {
               </View>
             ) : null}
 
-            <View style={{ gap: 15 }}>
+            <View style={{ gap: 11 }}>
               <View style={styles.nameRow}>
                 <View style={styles.flex}>
                   <Controller
@@ -315,7 +310,7 @@ export function RegisterScreen() {
                     name="firstName"
                     render={({ field: { onChange, onBlur, value } }) => (
                       <Input
-                        label="First Name"
+                        compact
                         placeholder="First name"
                         value={value}
                         onBlur={onBlur}
@@ -331,7 +326,7 @@ export function RegisterScreen() {
                     name="lastName"
                     render={({ field: { onChange, onBlur, value } }) => (
                       <Input
-                        label="Last Name"
+                        compact
                         placeholder="Last name"
                         value={value}
                         onBlur={onBlur}
@@ -348,9 +343,9 @@ export function RegisterScreen() {
                 name="username"
                 render={({ field: { onChange, onBlur, value } }) => (
                   <Input
-                    label="Username"
+                    compact
                     leftIcon="at-sign"
-                    placeholder="Choose a username"
+                    placeholder="Username"
                     autoCapitalize="none"
                     autoCorrect={false}
                     value={value}
@@ -366,9 +361,9 @@ export function RegisterScreen() {
                 name="email"
                 render={({ field: { onChange, onBlur, value } }) => (
                   <Input
-                    label="Email Address"
+                    compact
                     leftIcon="mail"
-                    placeholder="you@example.com"
+                    placeholder="Email address"
                     keyboardType="email-address"
                     autoCapitalize="none"
                     autoCorrect={false}
@@ -386,9 +381,9 @@ export function RegisterScreen() {
                   name="password"
                   render={({ field: { onChange, onBlur, value } }) => (
                     <Input
-                      label="Password"
+                      compact
                       leftIcon="lock"
-                      placeholder="Create a strong password"
+                      placeholder="Password (8+ chars & number)"
                       isPassword
                       autoCapitalize="none"
                       value={value}
@@ -406,9 +401,9 @@ export function RegisterScreen() {
                 name="confirmPassword"
                 render={({ field: { onChange, onBlur, value } }) => (
                   <Input
-                    label="Confirm Password"
+                    compact
                     leftIcon="shield"
-                    placeholder="Re-enter your password"
+                    placeholder="Confirm password"
                     isPassword
                     autoCapitalize="none"
                     value={value}
@@ -433,9 +428,9 @@ export function RegisterScreen() {
         </FadeInView>
 
         {/* Bottom Footer */}
-        <FadeInView delay={140}>
+        <FadeInView delay={120}>
           <View style={styles.footerRow}>
-            <Text style={[theme.typography.body, { color: theme.colors.textSecondary }]}>
+            <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
               Already have an account?{' '}
             </Text>
             <Link href="/login" asChild>
@@ -446,12 +441,11 @@ export function RegisterScreen() {
               >
                 <Text
                   style={[
-                    theme.typography.bodyMedium,
+                    theme.typography.captionBold,
                     {
                       color: signinHovered
                         ? theme.colors.accent
                         : theme.colors.primary,
-                      fontWeight: '700',
                       textDecorationLine: signinHovered ? 'underline' : 'none',
                     },
                   ]}
@@ -482,6 +476,7 @@ export function RegisterScreen() {
           ]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
+          bounces={false}
         >
           {content}
         </ScrollView>
@@ -500,7 +495,7 @@ const styles = StyleSheet.create({
   desktopScrollContent: {
     justifyContent: 'center',
     alignItems: 'center',
-    paddingVertical: 28,
+    paddingVertical: 20,
     paddingHorizontal: 16,
   },
   shell: {
@@ -511,9 +506,9 @@ const styles = StyleSheet.create({
   },
   desktopFrame: {
     flex: 0,
-    maxWidth: 460,
+    maxWidth: 450,
     width: '100%',
-    borderRadius: 34,
+    borderRadius: 32,
     borderWidth: 1,
   },
   topBackdropWrap: {
@@ -521,19 +516,32 @@ const styles = StyleSheet.create({
     top: 0,
     left: 0,
     right: 0,
-    height: 220,
+    height: 150,
   },
   inner: {
     flex: 1,
     justifyContent: 'center',
-    paddingTop: 20,
-    paddingBottom: 28,
-    gap: 18,
+    paddingTop: 14,
+    paddingBottom: 16,
+    gap: 14,
   },
-  topRow: {
+  topHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
+  },
+  titleCenterGroup: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerTitle: {
+    fontSize: 21,
+    lineHeight: 25,
+    fontWeight: '800',
+    letterSpacing: -0.4,
   },
   iconActionBtn: {
     width: 44,
@@ -542,22 +550,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  heroRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 4,
-  },
-  heroTextCol: {
-    flex: 1,
-    paddingRight: 8,
-  },
-  heroHeadline: {
-    fontSize: 32,
-    lineHeight: 38,
-    fontWeight: '800',
-    letterSpacing: -0.7,
   },
   formCard: {
     borderWidth: 1,
@@ -569,32 +561,30 @@ const styles = StyleSheet.create({
   },
   nameRow: {
     flexDirection: 'row',
-    gap: 12,
+    gap: 10,
   },
   strengthWrap: {
-    marginTop: 8,
-    gap: 6,
+    marginTop: 6,
+    gap: 4,
   },
   strengthBars: {
     flexDirection: 'row',
-    gap: 6,
+    gap: 5,
   },
   strengthBar: {
     flex: 1,
-    height: 4,
+    height: 3.5,
     borderRadius: 99,
   },
   strengthMeta: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    flexWrap: 'wrap',
-    gap: 6,
   },
   ruleHints: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 8,
   },
   ruleItem: {
     flexDirection: 'row',
@@ -606,7 +596,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   linkTouch: {
-    minHeight: 48,
+    minHeight: 44,
     justifyContent: 'center',
     paddingHorizontal: 4,
   },

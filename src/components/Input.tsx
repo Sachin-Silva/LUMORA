@@ -23,6 +23,7 @@ interface InputProps extends TextInputProps {
   leftIcon?: FeatherIconName;
   isPassword?: boolean;
   helperText?: string;
+  compact?: boolean;
 }
 
 export function Input({
@@ -31,6 +32,7 @@ export function Input({
   leftIcon,
   isPassword = false,
   helperText,
+  compact = false,
   style,
   ...rest
 }: InputProps) {
@@ -91,7 +93,7 @@ export function Input({
               backgroundColor: fieldBg,
               borderColor,
               borderRadius: theme.radii.md + 2,
-              minHeight: 54,
+              minHeight: compact ? theme.touchTarget.minSize : 54,
               paddingHorizontal: theme.spacing.sm + 2,
             },
           ]}
@@ -127,6 +129,7 @@ export function Input({
             style={[
               theme.typography.body,
               styles.input,
+              compact && styles.compactInput,
               { color: theme.colors.text },
               style,
             ]}
@@ -194,6 +197,9 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     paddingVertical: 12,
+  },
+  compactInput: {
+    paddingVertical: 8,
   },
   eyeButton: {
     minWidth: 44,
