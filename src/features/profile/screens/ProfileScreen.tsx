@@ -151,86 +151,117 @@ function FloatingStatCard({
   );
 }
 
-function MenuRow({
+function BentoShortcutCard({
   icon,
   title,
   subtitle,
-  onPress,
-  showDivider = false,
   badge,
+  accentBg,
+  accentColor,
+  onPress,
 }: {
   icon: FeatherIconName;
   title: string;
   subtitle: string;
-  onPress: () => void;
-  showDivider?: boolean;
   badge?: string;
+  accentBg: string;
+  accentColor: string;
+  onPress: () => void;
 }) {
   const theme = useAppTheme();
   const [hovered, setHovered] = useState(false);
+  const scale = useSharedValue(1);
+  const translateY = useSharedValue(0);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }, { translateY: translateY.value }],
+  }));
 
   return (
-    <Pressable
-      onPress={onPress}
-      onHoverIn={() => setHovered(true)}
-      onHoverOut={() => setHovered(false)}
-      accessibilityRole="button"
-      style={[
-        styles.menuRow,
-        showDivider && {
-          borderBottomWidth: 1,
-          borderBottomColor: theme.colors.border,
-        },
-        hovered && { backgroundColor: theme.colors.surfaceElevated },
-      ]}
-    >
-      <View
+    <Animated.View style={[styles.bentoWrap, animatedStyle]}>
+      <Pressable
+        onPress={onPress}
+        onHoverIn={() => {
+          setHovered(true);
+          scale.set(withSpring(1.015, { damping: 14, stiffness: 320 }));
+          translateY.set(withSpring(-3, { damping: 14, stiffness: 320 }));
+        }}
+        onHoverOut={() => {
+          setHovered(false);
+          scale.set(withSpring(1, { damping: 14, stiffness: 320 }));
+          translateY.set(withSpring(0, { damping: 14, stiffness: 320 }));
+        }}
+        onPressIn={() => {
+          scale.set(withSpring(0.97, { damping: 14, stiffness: 380 }));
+        }}
+        onPressOut={() => {
+          scale.set(withSpring(hovered ? 1.015 : 1, { damping: 14, stiffness: 340 }));
+        }}
+        accessibilityRole="button"
+        accessibilityLabel={title}
         style={[
-          styles.menuIconBox,
+          styles.bentoCard,
+          hovered ? theme.shadows.glow : theme.shadows.card,
           {
-            backgroundColor: hovered
-              ? theme.colors.primary
-              : theme.colors.primarySoft,
+            backgroundColor: theme.colors.surface,
+            borderColor: hovered ? theme.colors.primaryLight : theme.colors.border,
+            borderRadius: theme.radii.xl,
           },
         ]}
       >
-        <Feather
-          name={icon}
-          size={17}
-          color={hovered ? '#FFFFFF' : theme.colors.primary}
-        />
-      </View>
-      <View style={styles.menuTextCol}>
-        <Text
-          style={[
-            theme.typography.bodyMedium,
-            { color: theme.colors.text, fontWeight: '600' },
-          ]}
-        >
-          {title}
-        </Text>
-        <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
-          {subtitle}
-        </Text>
-      </View>
-      {badge ? (
-        <View
-          style={[
-            styles.menuBadge,
-            { backgroundColor: theme.colors.primarySoft },
-          ]}
-        >
-          <Text style={[theme.typography.micro, { color: theme.colors.primary }]}>
-            {badge}
+        <View style={styles.bentoTopRow}>
+          <View style={[styles.bentoIconCircle, { backgroundColor: accentBg }]}>
+            <Feather name={icon} size={19} color={accentColor} />
+          </View>
+          <View
+            style={[
+              styles.bentoArrowCircle,
+              {
+                backgroundColor: hovered
+                  ? theme.colors.primary
+                  : theme.colors.surfaceElevated,
+              },
+            ]}
+          >
+            <Feather
+              name="arrow-up-right"
+              size={15}
+              color={hovered ? '#FFFFFF' : theme.colors.textSecondary}
+            />
+          </View>
+        </View>
+
+        <View style={styles.bentoBottom}>
+          <View style={styles.bentoTitleRow}>
+            <Text
+              numberOfLines={1}
+              style={[
+                theme.typography.subheading,
+                { color: theme.colors.text, flex: 1 },
+              ]}
+            >
+              {title}
+            </Text>
+            {badge ? (
+              <View style={[styles.bentoBadge, { backgroundColor: accentBg }]}>
+                <Text style={[theme.typography.micro, { color: accentColor }]}>
+                  {badge}
+                </Text>
+              </View>
+            ) : null}
+          </View>
+          <Text
+            numberOfLines={1}
+            style={[
+              theme.typography.caption,
+              { color: theme.colors.textSecondary, marginTop: 3 },
+            ]}
+          >
+            {subtitle}
           </Text>
         </View>
-      ) : null}
-      <Feather
-        name="chevron-right"
-        size={18}
-        color={hovered ? theme.colors.primary : theme.colors.textMuted}
-      />
-    </Pressable>
+      </Pressable>
+    </Animated.View>
   );
 }
 
@@ -687,50 +718,24 @@ export function ProfileScreen() {
             </View>
           </FadeInView>
 
-          {/* Clean Interactive Menu Cards */}
-          <FadeInView delay={140} style={{ gap: 10 }}>
-            <Text
-              style={[
-                theme.typography.micro,
-                {
-                  color: theme.colors.textMuted,
-                  letterSpacing: 1,
-                  marginLeft: 4,
-                },
-              ]}
-            >
-              QUICK ACCESS
-            </Text>
-            <View
-              style={[
-                styles.menuCard,
-                theme.shadows.card,
-                {
-                  backgroundColor: theme.colors.surface,
-                  borderColor: theme.colors.border,
-                  borderRadius: theme.radii.xl,
-                },
-              ]}
-            >
-              <MenuRow
-                icon="edit-2"
-                title="Edit Profile"
-                subtitle="Update your name and email"
-                onPress={handleOpenEdit}
-                showDivider
-              />
-              <MenuRow
+          {/* Modern Side-by-Side Bento Shortcut Cards */}
+          <FadeInView delay={140}>
+            <View style={styles.bentoGrid}>
+              <BentoShortcutCard
                 icon="bookmark"
-                title="My Reading List"
-                subtitle="Saved books, notes & photos"
+                title="Reading List"
+                subtitle="Notes & saved books"
                 badge={totalFavourites > 0 ? String(totalFavourites) : undefined}
+                accentBg={theme.isDark ? '#12294D' : '#DBEAFE'}
+                accentColor="#2563EB"
                 onPress={() => router.push('/(tabs)/favourites')}
-                showDivider
               />
-              <MenuRow
+              <BentoShortcutCard
                 icon="compass"
-                title="Explore Books"
-                subtitle="Browse Open Library genres"
+                title="Explore"
+                subtitle="Discover new genres"
+                accentBg={theme.isDark ? '#0D2F45' : '#E0F2FE'}
+                accentColor="#0284C7"
                 onPress={() => router.push('/(tabs)')}
               />
             </View>
@@ -950,16 +955,50 @@ const styles = StyleSheet.create({
     height: '100%',
     borderRadius: 999,
   },
-  menuCard: {
-    borderWidth: 1,
-    overflow: 'hidden',
+  bentoGrid: {
+    flexDirection: 'row',
+    gap: 12,
   },
-  menuRow: {
+  bentoWrap: {
+    flex: 1,
+  },
+  bentoCard: {
+    borderWidth: 1.5,
+    padding: 16,
+    minHeight: 132,
+    justifyContent: 'space-between',
+  },
+  bentoTopRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: 64,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    justifyContent: 'space-between',
+  },
+  bentoIconCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bentoArrowCircle: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bentoBottom: {
+    marginTop: 14,
+  },
+  bentoTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  bentoBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 999,
   },
   menuIconBox: {
     width: 40,
@@ -967,16 +1006,5 @@ const styles = StyleSheet.create({
     borderRadius: 13,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  menuTextCol: {
-    flex: 1,
-    marginLeft: 12,
-    marginRight: 8,
-  },
-  menuBadge: {
-    paddingHorizontal: 9,
-    paddingVertical: 3,
-    borderRadius: 999,
-    marginRight: 8,
   },
 });
