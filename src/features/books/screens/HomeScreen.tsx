@@ -22,6 +22,7 @@ import { toggleFavourite } from '@/features/favourites/favourites.slice';
 import type { BookSummary } from '@/features/favourites/favourites.types';
 import { navigateToBookDetails } from '@/navigation/routes';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { setPersistedThemeMode } from '@/theme/theme.slice';
 import { useAppTheme } from '@/theme/useAppTheme';
 import { useGetBooksBySubjectQuery, useSearchBooksQuery } from '../books.api';
 import { BOOK_CATEGORIES, type BookCategory } from '../books.types';
@@ -52,6 +53,7 @@ export function HomeScreen() {
   const [searchInput, setSearchInput] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
+  const [themeHovered, setThemeHovered] = useState(false);
 
   useEffect(() => {
     const trimmed = searchInput.trim();
@@ -99,6 +101,10 @@ export function HomeScreen() {
   const handleClearSearch = () => {
     setSearchInput('');
     setDebouncedQuery('');
+  };
+
+  const handleToggleTheme = () => {
+    void dispatch(setPersistedThemeMode(theme.isDark ? 'light' : 'dark'));
   };
 
   const displayName = user
@@ -204,22 +210,52 @@ export function HomeScreen() {
             </Text>
           </View>
 
-          <Pressable
-            onPress={() => router.push('/(tabs)/profile')}
-            accessibilityRole="button"
-            accessibilityLabel="Open profile"
-            style={[
-              styles.avatarBtn,
-              theme.shadows.subtle,
-              {
-                backgroundColor: theme.colors.primary,
-              },
-            ]}
-          >
-            <Text style={[theme.typography.captionBold, { color: '#FFFFFF' }]}>
-              {initials}
-            </Text>
-          </Pressable>
+          <View style={styles.topRightActions}>
+            <Pressable
+              onPress={handleToggleTheme}
+              onHoverIn={() => setThemeHovered(true)}
+              onHoverOut={() => setThemeHovered(false)}
+              accessibilityRole="button"
+              accessibilityLabel={
+                theme.isDark ? 'Switch to light mode' : 'Switch to dark mode'
+              }
+              style={[
+                styles.themeBtn,
+                theme.shadows.subtle,
+                {
+                  backgroundColor: themeHovered
+                    ? theme.colors.primarySoft
+                    : theme.colors.surface,
+                  borderColor: themeHovered
+                    ? theme.colors.primary
+                    : theme.colors.border,
+                },
+              ]}
+            >
+              <Feather
+                name={theme.isDark ? 'sun' : 'moon'}
+                size={18}
+                color={theme.colors.primary}
+              />
+            </Pressable>
+
+            <Pressable
+              onPress={() => router.push('/(tabs)/profile')}
+              accessibilityRole="button"
+              accessibilityLabel="Open profile"
+              style={[
+                styles.avatarBtn,
+                theme.shadows.subtle,
+                {
+                  backgroundColor: theme.colors.primary,
+                },
+              ]}
+            >
+              <Text style={[theme.typography.captionBold, { color: '#FFFFFF' }]}>
+                {initials}
+              </Text>
+            </Pressable>
+          </View>
         </View>
 
         {/* Airy Elevated Search Bar */}
@@ -431,6 +467,19 @@ const styles = StyleSheet.create({
   brandRow: {
     flexDirection: 'row',
     alignItems: 'center',
+  },
+  topRightActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  themeBtn: {
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   avatarBtn: {
     width: 46,
