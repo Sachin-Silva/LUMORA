@@ -1,5 +1,6 @@
 import { createAsyncThunk, createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
+import { LOCAL_TOKEN_PREFIX } from './auth.localRegistry';
 import {
   clearSecureSession,
   loadSecureSession,
@@ -29,6 +30,12 @@ export const hydrateAuthSession = createAsyncThunk<StoredSession | null>(
     const stored = await loadSecureSession();
     if (!stored) {
       return null;
+    }
+
+    // Locally-registered accounts created via simulated DummyJSON /users/add
+    // persist cleanly in SecureStore without hitting /auth/me.
+    if (stored.accessToken.startsWith(LOCAL_TOKEN_PREFIX)) {
+      return stored;
     }
 
     // Attempt to verify/refresh the user profile from DummyJSON while allowing

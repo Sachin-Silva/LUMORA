@@ -5,10 +5,10 @@ export const loginSchema = z.object({
     .string()
     .trim()
     .min(3, 'Username must be at least 3 characters')
-    .max(40, 'Username must be at most 40 characters')
+    .max(60, 'Username must be at most 60 characters')
     .regex(
-      /^[a-zA-Z0-9._-]+$/,
-      'Username may only contain letters, numbers, dots, underscores, or hyphens'
+      /^[a-zA-Z0-9._@-]+$/,
+      'Username may only contain letters, numbers, dots, underscores, @, or hyphens'
     ),
   password: z
     .string()

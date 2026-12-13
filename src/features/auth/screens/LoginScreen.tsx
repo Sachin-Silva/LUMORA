@@ -31,6 +31,7 @@ import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { setPersistedThemeMode } from '@/theme/theme.slice';
 import { useAppTheme } from '@/theme/useAppTheme';
 import { useLoginMutation } from '../auth.api';
+import { authenticateRegisteredAccount } from '../auth.localRegistry';
 import { loginSchema, type LoginFormValues } from '../auth.schema';
 import { persistAuthSession, setRegistrationNotice } from '../auth.slice';
 
@@ -89,6 +90,17 @@ export function LoginScreen() {
         })
       ).unwrap();
     } catch (err: unknown) {
+      // DummyJSON POST /users/add simulates registration without persisting
+      // new users server-side — verify against locally registered accounts.
+      const localSession = await authenticateRegisteredAccount(
+        values.username,
+        values.password
+      );
+      if (localSession) {
+        await dispatch(persistAuthSession(localSession)).unwrap();
+        return;
+      }
+
       const maybeData =
         typeof err === 'object' && err !== null && 'data' in err
           ? (err as { data?: { message?: string } }).data

@@ -25,6 +25,7 @@ import { useAppDispatch } from '@/store/hooks';
 import { setPersistedThemeMode } from '@/theme/theme.slice';
 import { useAppTheme } from '@/theme/useAppTheme';
 import { useRegisterMutation } from '../auth.api';
+import { saveRegisteredAccount } from '../auth.localRegistry';
 import { registerSchema, type RegisterFormValues } from '../auth.schema';
 import { setRegistrationNotice } from '../auth.slice';
 
@@ -146,9 +147,18 @@ export function RegisterScreen() {
         password: values.password,
       }).unwrap();
 
+      await saveRegisteredAccount({
+        id: created.id,
+        firstName: values.firstName.trim(),
+        lastName: values.lastName.trim(),
+        username: values.username.trim(),
+        email: values.email.trim(),
+        password: values.password,
+      });
+
       dispatch(
         setRegistrationNotice(
-          `Account created for ${created.firstName} (@${created.username}). Sign in to continue.`
+          `Account created for ${values.firstName.trim()} (@${values.username.trim()}). Sign in to continue.`
         )
       );
       router.replace('/login');
