@@ -1,6 +1,10 @@
 import { Stack } from 'expo-router';
 import { Platform } from 'react-native';
 
+export const unstable_settings = {
+  initialRouteName: 'login',
+};
+
 export default function AuthLayout() {
   const isNative = Platform.OS !== 'web';
 

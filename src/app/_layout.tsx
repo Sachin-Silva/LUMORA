@@ -1,4 +1,11 @@
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import {
+  DarkTheme,
+  DefaultTheme,
+  router,
+  Stack,
+  ThemeProvider,
+  useSegments,
+} from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo, useRef } from 'react';
@@ -39,6 +46,7 @@ function RootNavigator() {
 
   const isReady = authHydrated && themeHydrated && favouritesHydrated;
   const isNative = Platform.OS !== 'web';
+  const segments = useSegments();
   const prevDarkRef = useRef<boolean | null>(null);
   const themeVeilOpacity = useSharedValue(0);
 
@@ -53,6 +61,22 @@ function RootNavigator() {
       SplashScreen.hideAsync().catch(() => {});
     }
   }, [isReady, isNative]);
+
+  // Ensure immediate, reliable route transition on Login and Logout across Web & Native
+  useEffect(() => {
+    if (!isReady) return;
+    const topSegment = segments[0];
+    const subSegment = segments[1];
+    const onAuthScreen =
+      topSegment === '(auth)' &&
+      (subSegment === 'login' || subSegment === 'register');
+
+    if (!isAuthenticated && !onAuthScreen) {
+      router.replace('/login');
+    } else if (isAuthenticated && (topSegment === '(auth)' || !topSegment)) {
+      router.replace('/(tabs)');
+    }
+  }, [isAuthenticated, isReady, segments]);
 
   // Smooth global Light <-> Dark crossfade on every platform + CSS color transition on Web
   useEffect(() => {

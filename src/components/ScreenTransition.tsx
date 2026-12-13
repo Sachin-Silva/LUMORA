@@ -37,11 +37,10 @@ export function ScreenTransition({
   // On native, Stack already animates 'slide' and 'fade' screens natively.
   const shouldAnimate = isWeb || variant === 'tab';
 
-  const opacity = useSharedValue(shouldAnimate ? 0 : 1);
-  const translateX = useSharedValue(shouldAnimate && variant === 'slide' ? 22 : 0);
-  const translateY = useSharedValue(
-    shouldAnimate && variant !== 'slide' ? (variant === 'tab' ? 6 : 10) : 0
-  );
+  // Start visible (1) so a route can never get stuck invisible on mount/redirect.
+  const opacity = useSharedValue(1);
+  const translateX = useSharedValue(0);
+  const translateY = useSharedValue(0);
 
   useFocusEffect(
     useCallback(() => {
@@ -52,13 +51,13 @@ export function ScreenTransition({
         return;
       }
 
-      const duration = variant === 'tab' ? 210 : 250;
-      opacity.set(variant === 'tab' ? 0.25 : 0);
+      const duration = variant === 'tab' ? 200 : 240;
+      opacity.set(0.35);
       if (variant === 'slide') {
-        translateX.set(22);
+        translateX.set(18);
         translateX.set(withTiming(0, { duration, easing: EASE_OUT }));
       } else {
-        translateY.set(variant === 'tab' ? 6 : 10);
+        translateY.set(variant === 'tab' ? 6 : 8);
         translateY.set(withTiming(0, { duration, easing: EASE_OUT }));
       }
       opacity.set(withTiming(1, { duration, easing: EASE_OUT }));
