@@ -30,7 +30,11 @@ import type { BookSummary } from '@/features/favourites/favourites.types';
 import { navigateToBookDetails } from '@/navigation/routes';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { useAppTheme } from '@/theme/useAppTheme';
-import { useGetBooksBySubjectQuery, useSearchBooksQuery } from '../books.api';
+import {
+  booksApi,
+  useGetBooksBySubjectQuery,
+  useSearchBooksQuery,
+} from '../books.api';
 import { BOOK_CATEGORIES, type BookCategory } from '../books.types';
 import { BookCard } from '../components/BookCard';
 import { BookSkeletonList } from '../components/BookSkeleton';
@@ -63,26 +67,17 @@ export function HomeScreen() {
   const [searchFocused, setSearchFocused] = useState(false);
 
   const currentOffset = offsetsByCategory[selectedCategory.id] ?? 0;
+  const listRef = useRef<FlatList<BookSummary>>(null);
+  const prefetchSubject = booksApi.usePrefetch('getBooksBySubject');
+  const prefetchedGenresRef = useRef(false);
 
-  // Smooth fade-glide whenever switching genre, refreshing new picks, or changing search query
+  // Smooth fade-glide whenever new books appear after switching genre, refreshing, or searching
   const feedOpacity = useSharedValue(1);
   const feedTranslateY = useSharedValue(0);
   const refreshSpin = useSharedValue(0);
-  const isFirstFeedRef = useRef(true);
+  const lastRenderedFeedRef = useRef<string | null>(null);
 
   const feedKey = `${selectedCategory.id}-${currentOffset}-${debouncedQuery}`;
-
-  useEffect(() => {
-    if (isFirstFeedRef.current) {
-      isFirstFeedRef.current = false;
-      return;
-    }
-    const ease = { duration: 220, easing: Easing.out(Easing.cubic) };
-    feedOpacity.set(0.35);
-    feedTranslateY.set(8);
-    feedOpacity.set(withTiming(1, ease));
-    feedTranslateY.set(withTiming(0, ease));
-  }, [feedKey, feedOpacity, feedTranslateY]);
 
   const feedAnimatedStyle = useAnimatedStyle(() => ({
     opacity: feedOpacity.value,
@@ -119,9 +114,10 @@ export function HomeScreen() {
   });
 
   const activeQuery = isSearching ? searchQuery : subjectQuery;
+  // Use currentData so switching genres or tapping New Picks never leaves stale books on screen
   const allBooks: BookSummary[] = useMemo(
-    () => activeQuery.data ?? [],
-    [activeQuery.data]
+    () => activeQuery.currentData ?? [],
+    [activeQuery.currentData]
   );
 
   // Hick's Law Spotlight: surface #1 pick in browse mode, list the rest cleanly below
@@ -132,9 +128,74 @@ export function HomeScreen() {
   );
 
   const isInitialLoading =
-    activeQuery.isLoading || (activeQuery.isFetching && allBooks.length === 0);
-  const isRefreshing = activeQuery.isFetching && allBooks.length > 0;
-  const hasError = activeQuery.isError;
+    activeQuery.isLoading ||
+    (activeQuery.isFetching && activeQuery.currentData === undefined);
+  const isRefreshing =
+    activeQuery.isFetching && activeQuery.currentData !== undefined;
+  const hasError = activeQuery.isError && activeQuery.currentData === undefined;
+
+  // Animate smoothly when a new shelf/search finishes rendering
+  useEffect(() => {
+    if (isInitialLoading || allBooks.length === 0) return;
+    if (lastRenderedFeedRef.current === null) {
+      lastRenderedFeedRef.current = feedKey;
+      return;
+    }
+    if (lastRenderedFeedRef.current === feedKey) return;
+    lastRenderedFeedRef.current = feedKey;
+
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
+    const ease = { duration: 200, easing: Easing.out(Easing.cubic) };
+    feedOpacity.set(0.35);
+    feedTranslateY.set(8);
+    feedOpacity.set(withTiming(1, ease));
+    feedTranslateY.set(withTiming(0, ease));
+  }, [allBooks.length, feedKey, feedOpacity, feedTranslateY, isInitialLoading]);
+
+  // Background prefetch next "New Picks" batch for the active genre so New Picks feels instant
+  useEffect(() => {
+    if (isSearching || isInitialLoading || allBooks.length === 0) return;
+    const nextOffset = currentOffset + 24 >= 144 ? 0 : currentOffset + 24;
+    const timer = setTimeout(() => {
+      prefetchSubject({
+        subjectKey: selectedCategory.subjectKey,
+        label: selectedCategory.label,
+        offset: nextOffset,
+      });
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [
+    allBooks.length,
+    currentOffset,
+    isInitialLoading,
+    isSearching,
+    prefetchSubject,
+    selectedCategory.label,
+    selectedCategory.subjectKey,
+  ]);
+
+  // Background prefetch sibling genres once the initial shelf loads so genre taps feel instant
+  useEffect(() => {
+    if (prefetchedGenresRef.current || isInitialLoading || allBooks.length === 0) {
+      return;
+    }
+    prefetchedGenresRef.current = true;
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    BOOK_CATEGORIES.forEach((cat, index) => {
+      if (cat.id === selectedCategory.id) return;
+      const timer = setTimeout(() => {
+        prefetchSubject({
+          subjectKey: cat.subjectKey,
+          label: cat.label,
+          offset: 0,
+        });
+      }, 450 + index * 320);
+      timers.push(timer);
+    });
+    return () => {
+      timers.forEach((t) => clearTimeout(t));
+    };
+  }, [allBooks.length, isInitialLoading, prefetchSubject, selectedCategory.id]);
 
   const handleToggleFavourite = (book: BookSummary) => {
     dispatch(toggleFavourite(book));
@@ -457,6 +518,7 @@ export function HomeScreen() {
           />
         ) : (
           <FlatList
+            ref={listRef}
             key={`home-cols-${numColumns}`}
             numColumns={numColumns}
             columnWrapperStyle={numColumns > 1 ? { gap: theme.spacing.sm } : undefined}
