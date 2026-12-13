@@ -10,9 +10,9 @@ export async function loadThemeMode(): Promise<ThemeMode> {
     if (raw === 'light' || raw === 'dark' || raw === 'system') {
       return raw;
     }
-    return 'system';
+    return 'light';
   } catch {
-    return 'system';
+    return 'light';
   }
 }
 

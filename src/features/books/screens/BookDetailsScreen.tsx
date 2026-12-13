@@ -1,4 +1,5 @@
 import Feather from '@expo/vector-icons/Feather';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import {
@@ -10,9 +11,10 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
-import { ScreenContainer } from '@/components/ScreenContainer';
+import { FadeInView } from '@/components/FadeInView';
 import { StateView } from '@/components/StateView';
 import { AnimatedHeartButton } from '@/features/favourites/components/AnimatedHeartButton';
 import { toggleFavourite } from '@/features/favourites/favourites.slice';
@@ -59,52 +61,45 @@ export function BookDetailsScreen({
   };
 
   return (
-    <ScreenContainer edges={['top', 'bottom']}>
-      <View
-        style={[
-          styles.topBar,
-          {
-            paddingHorizontal: theme.spacing.md,
-            paddingVertical: theme.spacing.xs,
-            borderBottomColor: theme.colors.border,
-          },
-        ]}
+    <View style={[styles.screen, { backgroundColor: theme.colors.background }]}>
+      <LinearGradient
+        colors={theme.colors.gradientHero}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.topGradientBar}
       >
-        <Pressable
-          onPress={() => router.back()}
-          accessibilityRole="button"
-          accessibilityLabel="Go back"
-          style={[
-            styles.iconBtn,
-            {
-              backgroundColor: theme.colors.surfaceElevated,
-              borderRadius: theme.radii.pill,
-            },
-          ]}
-        >
-          <Feather name="arrow-left" size={20} color={theme.colors.text} />
-        </Pressable>
+        <View style={[styles.orb, styles.orbTop]} />
+        <SafeAreaView edges={['top']} style={[styles.topBarInner, isWide && styles.centered]}>
+          <Pressable
+            onPress={() => router.back()}
+            accessibilityRole="button"
+            accessibilityLabel="Go back"
+            style={[
+              styles.glassIconBtn,
+              {
+                backgroundColor: theme.colors.glassBg,
+                borderColor: theme.colors.glassBorder,
+              },
+            ]}
+          >
+            <Feather name="arrow-left" size={20} color="#FFFFFF" />
+          </Pressable>
 
-        <Text
-          numberOfLines={1}
-          style={[
-            theme.typography.subheading,
-            { color: theme.colors.text, flex: 1, textAlign: 'center', marginHorizontal: 8 },
-          ]}
-        >
-          Book Details
-        </Text>
+          <Text numberOfLines={1} style={[theme.typography.subheading, styles.topTitle]}>
+            Book Details
+          </Text>
 
-        {book ? (
-          <AnimatedHeartButton
-            isFavourite={isFavourite}
-            onPress={handleToggleFavourite}
-            testID="details-heart-button"
-          />
-        ) : (
-          <View style={styles.iconBtn} />
-        )}
-      </View>
+          {book ? (
+            <AnimatedHeartButton
+              isFavourite={isFavourite}
+              onPress={handleToggleFavourite}
+              testID="details-heart-button"
+            />
+          ) : (
+            <View style={styles.glassIconBtn} />
+          )}
+        </SafeAreaView>
+      </LinearGradient>
 
       {isLoading ? (
         <StateView
@@ -122,10 +117,11 @@ export function BookDetailsScreen({
         />
       ) : (
         <ScrollView
-          contentContainerStyle={{
-            padding: theme.spacing.md,
-            paddingBottom: theme.spacing.xxxl,
-          }}
+          contentContainerStyle={[
+            styles.scrollContent,
+            isWide && styles.centered,
+            { padding: theme.spacing.md, paddingBottom: theme.spacing.xxxl },
+          ]}
           showsVerticalScrollIndicator={false}
         >
           <View
@@ -134,217 +130,281 @@ export function BookDetailsScreen({
               { gap: theme.spacing.lg },
             ]}
           >
-            <View
-              style={[
-                styles.heroCard,
-                isWide && styles.heroWide,
-                theme.shadows.card,
-                {
-                  backgroundColor: theme.colors.surface,
-                  borderColor: theme.colors.border,
-                  borderRadius: theme.radii.lg,
-                  padding: theme.spacing.lg,
-                },
-              ]}
-            >
-              <BookCover uri={book.coverUrl} title={book.title} width={144} height={212} />
-
-              <Text
-                style={[
-                  theme.typography.title,
-                  {
-                    color: theme.colors.text,
-                    textAlign: 'center',
-                    marginTop: theme.spacing.md,
-                  },
-                ]}
-              >
-                {book.title}
-              </Text>
-              <Text
-                style={[
-                  theme.typography.bodyMedium,
-                  {
-                    color: theme.colors.textSecondary,
-                    textAlign: 'center',
-                    marginTop: 4,
-                  },
-                ]}
-              >
-                by {book.author}
-              </Text>
-
-              <View style={[styles.metaPills, { marginTop: theme.spacing.md }]}>
-                {book.firstPublishDate || book.firstPublishYear ? (
-                  <View
-                    style={[
-                      styles.pill,
-                      {
-                        backgroundColor: theme.colors.surfaceElevated,
-                        borderRadius: theme.radii.pill,
-                      },
-                    ]}
-                  >
-                    <Feather name="calendar" size={14} color={theme.colors.textSecondary} />
-                    <Text
-                      style={[
-                        theme.typography.captionBold,
-                        { color: theme.colors.textSecondary, marginLeft: 6 },
-                      ]}
-                    >
-                      {book.firstPublishDate ?? book.firstPublishYear}
-                    </Text>
-                  </View>
-                ) : null}
-
-                {book.ratingAverage ? (
-                  <View
-                    style={[
-                      styles.pill,
-                      {
-                        backgroundColor: theme.colors.warningSoft,
-                        borderRadius: theme.radii.pill,
-                      },
-                    ]}
-                  >
-                    <Feather name="star" size={14} color={theme.colors.warning} />
-                    <Text
-                      style={[
-                        theme.typography.captionBold,
-                        { color: theme.colors.warning, marginLeft: 6 },
-                      ]}
-                    >
-                      {book.ratingAverage.toFixed(1)} ({book.ratingCount})
-                    </Text>
-                  </View>
-                ) : null}
-              </View>
-
-              <View style={{ width: '100%', marginTop: theme.spacing.lg }}>
-                <Button
-                  label={isFavourite ? 'Saved in Favourites' : 'Save to Favourites'}
-                  icon={isFavourite ? 'check' : 'bookmark'}
-                  variant={isFavourite ? 'secondary' : 'primary'}
-                  onPress={handleToggleFavourite}
-                  fullWidth
-                  testID="details-favourite-cta"
-                />
-              </View>
-            </View>
-
-            <View style={[styles.rightColumn, { gap: theme.spacing.lg }]}>
-              {renderPersonalNotes ? renderPersonalNotes(favourite) : null}
-
+            <FadeInView delay={50} style={isWide ? styles.heroWide : undefined}>
               <View
                 style={[
-                  styles.sectionCard,
+                  styles.heroCard,
+                  theme.shadows.card,
                   {
                     backgroundColor: theme.colors.surface,
                     borderColor: theme.colors.border,
-                    borderRadius: theme.radii.lg,
+                    borderRadius: theme.radii.xl,
                     padding: theme.spacing.lg,
                   },
                 ]}
               >
-                <View style={styles.sectionTitleRow}>
-                  <Feather name="align-left" size={18} color={theme.colors.primary} />
-                  <Text
-                    style={[
-                      theme.typography.heading,
-                      { color: theme.colors.text, marginLeft: theme.spacing.xs },
-                    ]}
-                  >
-                    About this book
-                  </Text>
-                </View>
+                <LinearGradient
+                  colors={theme.colors.gradientSoft}
+                  style={[styles.coverBackdrop, { borderRadius: theme.radii.lg }]}
+                >
+                  <View style={theme.shadows.glow}>
+                    <BookCover
+                      uri={book.coverUrl}
+                      title={book.title}
+                      width={148}
+                      height={218}
+                    />
+                  </View>
+                </LinearGradient>
+
                 <Text
                   style={[
-                    theme.typography.body,
+                    theme.typography.title,
                     {
-                      color: theme.colors.textSecondary,
-                      marginTop: theme.spacing.sm,
+                      color: theme.colors.text,
+                      textAlign: 'center',
+                      marginTop: theme.spacing.md,
                     },
                   ]}
                 >
-                  {book.description ??
-                    'No synopsis is available on Open Library for this edition yet. Save it to your reading list to record your own thoughts and reading photos.'}
+                  {book.title}
+                </Text>
+                <Text
+                  style={[
+                    theme.typography.bodyMedium,
+                    {
+                      color: theme.colors.primary,
+                      textAlign: 'center',
+                      marginTop: 4,
+                      fontWeight: '600',
+                    },
+                  ]}
+                >
+                  by {book.author}
                 </Text>
 
-                {book.subjects.length > 0 ? (
-                  <View style={{ marginTop: theme.spacing.md }}>
+                <View style={[styles.metaPills, { marginTop: theme.spacing.md }]}>
+                  {book.firstPublishDate || book.firstPublishYear ? (
+                    <View
+                      style={[
+                        styles.pill,
+                        {
+                          backgroundColor: theme.colors.surfaceElevated,
+                          borderRadius: theme.radii.pill,
+                        },
+                      ]}
+                    >
+                      <Feather name="calendar" size={14} color={theme.colors.primary} />
+                      <Text
+                        style={[
+                          theme.typography.captionBold,
+                          { color: theme.colors.text, marginLeft: 6 },
+                        ]}
+                      >
+                        {book.firstPublishDate ?? book.firstPublishYear}
+                      </Text>
+                    </View>
+                  ) : null}
+
+                  {book.ratingAverage ? (
+                    <View
+                      style={[
+                        styles.pill,
+                        {
+                          backgroundColor: theme.colors.warningSoft,
+                          borderRadius: theme.radii.pill,
+                        },
+                      ]}
+                    >
+                      <Feather name="star" size={14} color={theme.colors.warning} />
+                      <Text
+                        style={[
+                          theme.typography.captionBold,
+                          { color: theme.colors.warning, marginLeft: 6 },
+                        ]}
+                      >
+                        {book.ratingAverage.toFixed(1)} ({book.ratingCount})
+                      </Text>
+                    </View>
+                  ) : null}
+                </View>
+
+                <View style={{ width: '100%', marginTop: theme.spacing.lg }}>
+                  <Button
+                    label={isFavourite ? 'Saved in Favourites' : 'Save to Favourites'}
+                    icon={isFavourite ? 'check' : 'bookmark'}
+                    variant={isFavourite ? 'secondary' : 'primary'}
+                    onPress={handleToggleFavourite}
+                    fullWidth
+                    testID="details-favourite-cta"
+                  />
+                </View>
+              </View>
+            </FadeInView>
+
+            <View style={[styles.rightColumn, { gap: theme.spacing.lg }]}>
+              {renderPersonalNotes ? (
+                <FadeInView delay={110}>{renderPersonalNotes(favourite)}</FadeInView>
+              ) : null}
+
+              <FadeInView delay={170}>
+                <View
+                  style={[
+                    styles.sectionCard,
+                    theme.shadows.subtle,
+                    {
+                      backgroundColor: theme.colors.surface,
+                      borderColor: theme.colors.border,
+                      borderRadius: theme.radii.xl,
+                      padding: theme.spacing.lg,
+                    },
+                  ]}
+                >
+                  <View style={styles.sectionTitleRow}>
+                    <View
+                      style={[
+                        styles.sectionIconPill,
+                        { backgroundColor: theme.colors.primarySoft },
+                      ]}
+                    >
+                      <Feather name="align-left" size={16} color={theme.colors.primary} />
+                    </View>
+                    <Text
+                      style={[
+                        theme.typography.heading,
+                        { color: theme.colors.text, marginLeft: theme.spacing.sm },
+                      ]}
+                    >
+                      About this book
+                    </Text>
+                  </View>
+                  <Text
+                    style={[
+                      theme.typography.body,
+                      {
+                        color: theme.colors.textSecondary,
+                        marginTop: theme.spacing.sm,
+                      },
+                    ]}
+                  >
+                    {book.description ??
+                      'No synopsis is available on Open Library for this edition yet. Save it to your reading list to record your own thoughts and reading photos.'}
+                  </Text>
+
+                  {book.subjects.length > 0 ? (
+                    <View style={{ marginTop: theme.spacing.md }}>
+                      <Text
+                        style={[
+                          theme.typography.captionBold,
+                          { color: theme.colors.text, marginBottom: theme.spacing.xs },
+                        ]}
+                      >
+                        Subjects
+                      </Text>
+                      <View style={styles.subjectWrap}>
+                        {book.subjects.map((subject) => (
+                          <View
+                            key={subject}
+                            style={[
+                              styles.subjectTag,
+                              {
+                                backgroundColor: theme.colors.primarySoft,
+                                borderRadius: theme.radii.pill,
+                              },
+                            ]}
+                          >
+                            <Text
+                              style={[theme.typography.micro, { color: theme.colors.primary }]}
+                            >
+                              {subject}
+                            </Text>
+                          </View>
+                        ))}
+                      </View>
+                    </View>
+                  ) : null}
+
+                  <Pressable
+                    onPress={() => Linking.openURL(book.openLibraryUrl)}
+                    accessibilityRole="link"
+                    style={[
+                      styles.externalLink,
+                      {
+                        marginTop: theme.spacing.md,
+                        borderTopColor: theme.colors.border,
+                      },
+                    ]}
+                  >
+                    <Feather name="external-link" size={16} color={theme.colors.primary} />
                     <Text
                       style={[
                         theme.typography.captionBold,
-                        { color: theme.colors.text, marginBottom: theme.spacing.xs },
+                        { color: theme.colors.primary, marginLeft: 8 },
                       ]}
                     >
-                      Subjects
+                      View record on Open Library
                     </Text>
-                    <View style={styles.subjectWrap}>
-                      {book.subjects.map((subject) => (
-                        <View
-                          key={subject}
-                          style={[
-                            styles.subjectTag,
-                            {
-                              backgroundColor: theme.colors.accentSoft,
-                              borderRadius: theme.radii.pill,
-                            },
-                          ]}
-                        >
-                          <Text
-                            style={[theme.typography.micro, { color: theme.colors.accent }]}
-                          >
-                            {subject}
-                          </Text>
-                        </View>
-                      ))}
-                    </View>
-                  </View>
-                ) : null}
-
-                <Pressable
-                  onPress={() => Linking.openURL(book.openLibraryUrl)}
-                  accessibilityRole="link"
-                  style={[
-                    styles.externalLink,
-                    {
-                      marginTop: theme.spacing.md,
-                      borderTopColor: theme.colors.border,
-                    },
-                  ]}
-                >
-                  <Feather name="external-link" size={16} color={theme.colors.primary} />
-                  <Text
-                    style={[
-                      theme.typography.captionBold,
-                      { color: theme.colors.primary, marginLeft: 8 },
-                    ]}
-                  >
-                    View record on Open Library
-                  </Text>
-                </Pressable>
-              </View>
+                  </Pressable>
+                </View>
+              </FadeInView>
             </View>
           </View>
         </ScrollView>
       )}
-    </ScreenContainer>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  topBar: {
+  screen: {
+    flex: 1,
+  },
+  centered: {
+    maxWidth: 1040,
+    width: '100%',
+    alignSelf: 'center',
+  },
+  topGradientBar: {
+    paddingBottom: 14,
+    borderBottomLeftRadius: 26,
+    borderBottomRightRadius: 26,
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  orb: {
+    position: 'absolute',
+    borderRadius: 999,
+    backgroundColor: 'rgba(255, 255, 255, 0.14)',
+  },
+  orbTop: {
+    width: 150,
+    height: 150,
+    top: -65,
+    right: -30,
+  },
+  topBarInner: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    borderBottomWidth: 1,
+    paddingHorizontal: 16,
+    paddingTop: 8,
   },
-  iconBtn: {
+  glassIconBtn: {
     width: 48,
     height: 48,
+    borderRadius: 16,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  topTitle: {
+    color: '#FFFFFF',
+    flex: 1,
+    textAlign: 'center',
+    marginHorizontal: 8,
+  },
+  scrollContent: {
+    flexGrow: 1,
   },
   wideLayout: {
     flexDirection: 'row',
@@ -358,7 +418,13 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   heroWide: {
-    width: 330,
+    width: 340,
+  },
+  coverBackdrop: {
+    width: '100%',
+    paddingVertical: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   rightColumn: {
     flex: 1,
@@ -373,7 +439,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingVertical: 7,
   },
   sectionCard: {
     borderWidth: 1,
@@ -382,14 +448,21 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
+  sectionIconPill: {
+    width: 34,
+    height: 34,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   subjectWrap: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 6,
   },
   subjectTag: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
   },
   externalLink: {
     flexDirection: 'row',

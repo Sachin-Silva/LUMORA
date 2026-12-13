@@ -9,7 +9,7 @@ interface ThemeState {
 }
 
 const initialState: ThemeState = {
-  mode: 'system',
+  mode: 'light',
   hydrated: false,
 };
 

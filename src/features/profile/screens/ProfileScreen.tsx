@@ -1,15 +1,18 @@
 import Feather from '@expo/vector-icons/Feather';
 import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import {
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, type FeatherIconName } from '@/components/Button';
-import { ScreenContainer } from '@/components/ScreenContainer';
+import { FadeInView } from '@/components/FadeInView';
 import { logoutUser } from '@/features/auth/auth.slice';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { setPersistedThemeMode } from '@/theme/theme.slice';
@@ -25,6 +28,8 @@ const THEME_OPTIONS: { mode: ThemeMode; label: string; icon: FeatherIconName }[]
 
 export function ProfileScreen() {
   const theme = useAppTheme();
+  const { width } = useWindowDimensions();
+  const isWide = width > 740;
   const dispatch = useAppDispatch();
   const user = useAppSelector((state) => state.auth.user);
   const themeMode = useAppSelector((state) => state.theme.mode);
@@ -59,203 +64,212 @@ export function ProfileScreen() {
   };
 
   return (
-    <ScreenContainer edges={['top']} maxWidth={720}>
+    <View style={[styles.screen, { backgroundColor: theme.colors.background }]}>
       <ScrollView
-        contentContainerStyle={{
-          padding: theme.spacing.md,
-          paddingBottom: theme.spacing.xxxl,
-          gap: theme.spacing.lg,
-        }}
+        contentContainerStyle={{ paddingBottom: theme.spacing.xxxl }}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={[theme.typography.title, { color: theme.colors.text }]}>
-          Profile & Settings
-        </Text>
-
-        {/* User Card */}
-        <View
-          style={[
-            styles.card,
-            theme.shadows.card,
-            {
-              backgroundColor: theme.colors.surface,
-              borderColor: theme.colors.border,
-              borderRadius: theme.radii.lg,
-              padding: theme.spacing.lg,
-            },
-          ]}
+        <LinearGradient
+          colors={theme.colors.gradientHero}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.heroBanner}
         >
-          <View style={styles.userRow}>
-            {user?.image ? (
-              <Image
-                source={{ uri: user.image }}
-                style={[
-                  styles.avatar,
-                  { backgroundColor: theme.colors.surfaceElevated },
-                ]}
-                contentFit="cover"
-              />
-            ) : (
-              <View
-                style={[
-                  styles.avatar,
-                  styles.avatarPlaceholder,
-                  { backgroundColor: theme.colors.primarySoft },
-                ]}
-              >
-                <Feather name="user" size={28} color={theme.colors.primary} />
-              </View>
-            )}
+          <View style={[styles.orb, styles.orbRight]} />
+          <View style={[styles.orb, styles.orbLeft]} />
 
-            <View style={{ marginLeft: theme.spacing.md, flex: 1 }}>
-              <Text style={[theme.typography.heading, { color: theme.colors.text }]}>
-                {fullName}
-              </Text>
-              {user?.username ? (
-                <Text
+          <SafeAreaView edges={['top']} style={[styles.heroInner, isWide && styles.centered]}>
+            <Text style={styles.kicker}>ACCOUNT & PREFERENCES</Text>
+            <View style={styles.userRow}>
+              {user?.image ? (
+                <Image
+                  source={{ uri: user.image }}
+                  style={styles.avatar}
+                  contentFit="cover"
+                />
+              ) : (
+                <View
                   style={[
-                    theme.typography.captionBold,
-                    { color: theme.colors.primary, marginTop: 2 },
-                  ]}
-                >
-                  @{user.username}
-                </Text>
-              ) : null}
-              {user?.email ? (
-                <Text
-                  style={[
-                    theme.typography.caption,
-                    { color: theme.colors.textSecondary, marginTop: 2 },
-                  ]}
-                >
-                  {user.email}
-                </Text>
-              ) : null}
-            </View>
-          </View>
-
-          <View
-            style={[
-              styles.securityPill,
-              {
-                backgroundColor: theme.colors.accentSoft,
-                borderRadius: theme.radii.md,
-                marginTop: theme.spacing.md,
-                padding: theme.spacing.sm,
-              },
-            ]}
-          >
-            <Feather name="shield" size={16} color={theme.colors.accent} />
-            <Text
-              style={[
-                theme.typography.caption,
-                { color: theme.colors.accent, marginLeft: 8, flex: 1 },
-              ]}
-            >
-              Session token stored securely in device Keychain / Keystore
-            </Text>
-          </View>
-        </View>
-
-        {/* Reading Stats */}
-        <View style={styles.statsRow}>
-          <StatTile
-            icon="bookmark"
-            label="Favourites"
-            value={totalFavourites}
-          />
-          <StatTile icon="file-text" label="Notes" value={totalNotes} />
-          <StatTile icon="camera" label="Photos" value={totalPhotos} />
-        </View>
-
-        {/* Appearance / Dark Mode Card */}
-        <View
-          style={[
-            styles.card,
-            {
-              backgroundColor: theme.colors.surface,
-              borderColor: theme.colors.border,
-              borderRadius: theme.radii.lg,
-              padding: theme.spacing.lg,
-            },
-          ]}
-        >
-          <View style={styles.sectionHeader}>
-            <Feather
-              name={theme.isDark ? 'moon' : 'sun'}
-              size={18}
-              color={theme.colors.primary}
-            />
-            <View style={{ marginLeft: theme.spacing.xs, flex: 1 }}>
-              <Text style={[theme.typography.heading, { color: theme.colors.text }]}>
-                Appearance
-              </Text>
-              <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
-                Theme preference is saved across app restarts
-              </Text>
-            </View>
-          </View>
-
-          <View style={[styles.segmentedRow, { marginTop: theme.spacing.md }]}>
-            {THEME_OPTIONS.map((opt) => {
-              const active = themeMode === opt.mode;
-              return (
-                <Pressable
-                  key={opt.mode}
-                  onPress={() => handleThemeChange(opt.mode)}
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: active }}
-                  testID={`theme-option-${opt.mode}`}
-                  style={[
-                    styles.segmentBtn,
+                    styles.avatar,
+                    styles.avatarPlaceholder,
                     {
-                      backgroundColor: active
-                        ? theme.colors.primary
-                        : theme.colors.surfaceElevated,
-                      borderColor: active
-                        ? theme.colors.primary
-                        : theme.colors.border,
-                      borderRadius: theme.radii.md,
+                      backgroundColor: theme.colors.glassBg,
+                      borderColor: theme.colors.glassBorder,
                     },
                   ]}
                 >
-                  <Feather
-                    name={opt.icon}
-                    size={16}
-                    color={
-                      active ? theme.colors.primaryText : theme.colors.textSecondary
-                    }
-                  />
-                  <Text
-                    style={[
-                      theme.typography.captionBold,
-                      {
-                        color: active
-                          ? theme.colors.primaryText
-                          : theme.colors.textSecondary,
-                        marginLeft: 6,
-                      },
-                    ]}
-                  >
-                    {opt.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
+                  <Feather name="user" size={30} color="#FFFFFF" />
+                </View>
+              )}
 
-        {/* Sign Out */}
-        <Button
-          label="Sign Out"
-          icon="log-out"
-          variant="danger"
-          onPress={handleLogout}
-          fullWidth
-          testID="profile-logout-button"
-        />
+              <View style={{ marginLeft: theme.spacing.md, flex: 1 }}>
+                <Text style={[theme.typography.title, { color: '#FFFFFF' }]}>
+                  {fullName}
+                </Text>
+                {user?.username ? (
+                  <Text style={styles.handleText}>@{user.username}</Text>
+                ) : null}
+                {user?.email ? (
+                  <Text style={styles.emailText}>{user.email}</Text>
+                ) : null}
+              </View>
+            </View>
+          </SafeAreaView>
+        </LinearGradient>
+
+        <View
+          style={[
+            styles.bodyWrap,
+            isWide && styles.centered,
+            { paddingHorizontal: theme.spacing.md, gap: theme.spacing.lg },
+          ]}
+        >
+          {/* Floating Reading Stats */}
+          <FadeInView delay={50}>
+            <View style={styles.statsRow}>
+              <StatTile icon="bookmark" label="Favourites" value={totalFavourites} />
+              <StatTile icon="file-text" label="Notes" value={totalNotes} />
+              <StatTile icon="camera" label="Photos" value={totalPhotos} />
+            </View>
+          </FadeInView>
+
+          {/* Security Info Card */}
+          <FadeInView delay={100}>
+            <View
+              style={[
+                styles.securityCard,
+                theme.shadows.subtle,
+                {
+                  backgroundColor: theme.colors.surface,
+                  borderColor: theme.colors.border,
+                  borderRadius: theme.radii.lg,
+                  padding: theme.spacing.md,
+                },
+              ]}
+            >
+              <View
+                style={[
+                  styles.securityIcon,
+                  { backgroundColor: theme.colors.primarySoft },
+                ]}
+              >
+                <Feather name="shield" size={18} color={theme.colors.primary} />
+              </View>
+              <View style={{ marginLeft: theme.spacing.sm, flex: 1 }}>
+                <Text style={[theme.typography.captionBold, { color: theme.colors.text }]}>
+                  Secure Session Active
+                </Text>
+                <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
+                  Auth token protected via Keychain / Keystore
+                </Text>
+              </View>
+            </View>
+          </FadeInView>
+
+          {/* Appearance / Dark Mode Card */}
+          <FadeInView delay={150}>
+            <View
+              style={[
+                styles.card,
+                theme.shadows.card,
+                {
+                  backgroundColor: theme.colors.surface,
+                  borderColor: theme.colors.border,
+                  borderRadius: theme.radii.xl,
+                  padding: theme.spacing.lg,
+                },
+              ]}
+            >
+              <View style={styles.sectionHeader}>
+                <View
+                  style={[
+                    styles.securityIcon,
+                    { backgroundColor: theme.colors.primarySoft },
+                  ]}
+                >
+                  <Feather
+                    name={theme.isDark ? 'moon' : 'sun'}
+                    size={18}
+                    color={theme.colors.primary}
+                  />
+                </View>
+                <View style={{ marginLeft: theme.spacing.sm, flex: 1 }}>
+                  <Text style={[theme.typography.heading, { color: theme.colors.text }]}>
+                    Appearance
+                  </Text>
+                  <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
+                    Theme preference is remembered across restarts
+                  </Text>
+                </View>
+              </View>
+
+              <View
+                style={[
+                  styles.segmentedTrack,
+                  {
+                    backgroundColor: theme.colors.surfaceElevated,
+                    borderRadius: theme.radii.md,
+                    marginTop: theme.spacing.md,
+                  },
+                ]}
+              >
+                {THEME_OPTIONS.map((opt) => {
+                  const active = themeMode === opt.mode;
+                  return (
+                    <Pressable
+                      key={opt.mode}
+                      onPress={() => handleThemeChange(opt.mode)}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: active }}
+                      testID={`theme-option-${opt.mode}`}
+                      style={[
+                        styles.segmentBtn,
+                        active && theme.shadows.subtle,
+                        {
+                          backgroundColor: active
+                            ? theme.colors.primary
+                            : 'transparent',
+                          borderRadius: theme.radii.sm + 2,
+                        },
+                      ]}
+                    >
+                      <Feather
+                        name={opt.icon}
+                        size={16}
+                        color={active ? '#FFFFFF' : theme.colors.textSecondary}
+                      />
+                      <Text
+                        style={[
+                          theme.typography.captionBold,
+                          {
+                            color: active ? '#FFFFFF' : theme.colors.textSecondary,
+                            marginLeft: 6,
+                          },
+                        ]}
+                      >
+                        {opt.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          </FadeInView>
+
+          {/* Sign Out */}
+          <FadeInView delay={200}>
+            <Button
+              label="Sign Out"
+              icon="log-out"
+              variant="danger"
+              onPress={handleLogout}
+              fullWidth
+              testID="profile-logout-button"
+            />
+          </FadeInView>
+        </View>
       </ScrollView>
-    </ScreenContainer>
+    </View>
   );
 }
 
@@ -274,6 +288,7 @@ function StatTile({
     <View
       style={[
         styles.statCard,
+        theme.shadows.card,
         {
           backgroundColor: theme.colors.surface,
           borderColor: theme.colors.border,
@@ -282,11 +297,18 @@ function StatTile({
         },
       ]}
     >
-      <Feather name={icon} size={18} color={theme.colors.primary} />
+      <View
+        style={[
+          styles.statIconPill,
+          { backgroundColor: theme.colors.primarySoft },
+        ]}
+      >
+        <Feather name={icon} size={17} color={theme.colors.primary} />
+      </View>
       <Text
         style={[
           theme.typography.title,
-          { color: theme.colors.text, marginTop: 6 },
+          { color: theme.colors.text, marginTop: 8 },
         ]}
       >
         {value}
@@ -299,25 +321,77 @@ function StatTile({
 }
 
 const styles = StyleSheet.create({
-  card: {
-    borderWidth: 1,
+  screen: {
+    flex: 1,
+  },
+  centered: {
+    maxWidth: 740,
+    width: '100%',
+    alignSelf: 'center',
+  },
+  heroBanner: {
+    paddingBottom: 60,
+    borderBottomLeftRadius: 34,
+    borderBottomRightRadius: 34,
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  orb: {
+    position: 'absolute',
+    borderRadius: 999,
+    backgroundColor: 'rgba(255, 255, 255, 0.14)',
+  },
+  orbRight: {
+    width: 190,
+    height: 190,
+    top: -65,
+    right: -40,
+  },
+  orbLeft: {
+    width: 130,
+    height: 130,
+    bottom: -45,
+    left: -30,
+  },
+  heroInner: {
+    paddingHorizontal: 20,
+    paddingTop: 12,
+  },
+  kicker: {
+    color: 'rgba(255, 255, 255, 0.85)',
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 1.2,
+    marginBottom: 14,
   },
   userRow: {
     flexDirection: 'row',
     alignItems: 'center',
   },
   avatar: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
+    width: 68,
+    height: 68,
+    borderRadius: 24,
+    borderWidth: 2,
+    borderColor: 'rgba(255,255,255,0.65)',
   },
   avatarPlaceholder: {
     alignItems: 'center',
     justifyContent: 'center',
   },
-  securityPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  handleText: {
+    color: 'rgba(255, 255, 255, 0.92)',
+    fontSize: 14,
+    fontWeight: '600',
+    marginTop: 2,
+  },
+  emailText: {
+    color: 'rgba(255, 255, 255, 0.78)',
+    fontSize: 13,
+    marginTop: 2,
+  },
+  bodyWrap: {
+    marginTop: -36,
   },
   statsRow: {
     flexDirection: 'row',
@@ -328,18 +402,40 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: 'center',
   },
+  statIconPill: {
+    width: 38,
+    height: 38,
+    borderRadius: 13,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  securityCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+  },
+  securityIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 13,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  card: {
+    borderWidth: 1,
+  },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
   },
-  segmentedRow: {
+  segmentedTrack: {
     flexDirection: 'row',
-    gap: 8,
+    padding: 4,
+    gap: 4,
   },
   segmentBtn: {
     flex: 1,
     minHeight: 48,
-    borderWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
