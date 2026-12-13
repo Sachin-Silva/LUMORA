@@ -365,10 +365,10 @@ export function ProfileScreen() {
           styles.scrollContent,
           isWide && styles.centered,
           {
-            paddingTop: Math.max(insets.top, 14) + 10,
-            paddingBottom: Math.max(insets.bottom, 24) + 32,
-            paddingHorizontal: theme.spacing.md,
-            gap: 16,
+            paddingTop: Math.max(insets.top, 18) + 14,
+            paddingBottom: Math.max(insets.bottom, 28) + 40,
+            paddingHorizontal: theme.spacing.lg,
+            gap: 22,
           },
         ]}
         keyboardShouldPersistTaps="handled"
@@ -723,7 +723,7 @@ export function ProfileScreen() {
         </FadeInView>
 
         {/* Sign Out */}
-        <FadeInView delay={150} style={{ marginTop: 4 }}>
+        <FadeInView delay={150} style={{ marginTop: 8 }}>
           <Button
             label="Sign Out"
             icon="log-out"
@@ -787,10 +787,10 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
   },
   readerHeroCard: {
-    padding: 20,
+    padding: 24,
     overflow: 'hidden',
     position: 'relative',
-    gap: 16,
+    gap: 20,
   },
   cardOrbTop: {
     position: 'absolute',
@@ -866,8 +866,8 @@ const styles = StyleSheet.create({
   milestoneGlassBox: {
     borderRadius: 16,
     borderWidth: 1,
-    padding: 12,
-    gap: 8,
+    padding: 14,
+    gap: 10,
   },
   milestoneTop: {
     flexDirection: 'row',
@@ -904,16 +904,16 @@ const styles = StyleSheet.create({
   },
   statsRow: {
     flexDirection: 'row',
-    gap: 10,
+    gap: 14,
   },
   statWrap: {
     flex: 1,
   },
   statCard: {
-    borderWidth: 1.5,
+    borderWidth: 1,
     alignItems: 'center',
-    paddingVertical: 14,
-    paddingHorizontal: 8,
+    paddingVertical: 18,
+    paddingHorizontal: 10,
   },
   statIconCircle: {
     width: 40,
@@ -947,15 +947,15 @@ const styles = StyleSheet.create({
   },
   bentoGrid: {
     flexDirection: 'row',
-    gap: 12,
+    gap: 14,
   },
   bentoWrap: {
     flex: 1,
   },
   bentoCard: {
-    borderWidth: 1.5,
-    padding: 16,
-    minHeight: 130,
+    borderWidth: 1,
+    padding: 18,
+    minHeight: 142,
     justifyContent: 'space-between',
   },
   bentoTopRow: {
