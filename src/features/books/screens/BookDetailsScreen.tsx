@@ -11,7 +11,7 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
 import { FadeInView } from '@/components/FadeInView';
@@ -34,6 +34,7 @@ export function BookDetailsScreen({
   renderPersonalNotes,
 }: BookDetailsScreenProps) {
   const theme = useAppTheme();
+  const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const isWide = width >= 820;
   const dispatch = useAppDispatch();
@@ -69,7 +70,13 @@ export function BookDetailsScreen({
         style={styles.topGradientBar}
       >
         <View style={[styles.orb, styles.orbTop]} />
-        <SafeAreaView edges={['top']} style={[styles.topBarInner, isWide && styles.centered]}>
+        <View
+          style={[
+            styles.topBarInner,
+            { paddingTop: Math.max(insets.top, 12) + 8 },
+            isWide && styles.centered,
+          ]}
+        >
           <Pressable
             onPress={() => router.back()}
             accessibilityRole="button"
@@ -98,7 +105,7 @@ export function BookDetailsScreen({
           ) : (
             <View style={styles.glassIconBtn} />
           )}
-        </SafeAreaView>
+        </View>
       </LinearGradient>
 
       {isLoading ? (

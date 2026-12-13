@@ -12,7 +12,7 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
 import { FadeInView } from '@/components/FadeInView';
@@ -40,6 +40,7 @@ function getTimeOfDayGreeting(): string {
 
 export function HomeScreen() {
   const theme = useAppTheme();
+  const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const numColumns = width >= 760 ? 2 : 1;
   const isWide = width > 1060;
@@ -176,9 +177,12 @@ export function HomeScreen() {
         </Svg>
       </View>
 
-      <SafeAreaView
-        edges={['top']}
-        style={[styles.topSafe, isWide && styles.centeredContainer]}
+      <View
+        style={[
+          styles.topSafe,
+          { paddingTop: Math.max(insets.top, 14) + 10 },
+          isWide && styles.centeredContainer,
+        ]}
       >
         {/* Airy, uncluttered top header: Greeting + Name + Single Avatar */}
         <View style={[styles.headerRow, { paddingHorizontal: theme.spacing.md }]}>
@@ -361,7 +365,7 @@ export function HomeScreen() {
             </Pressable>
           </View>
         )}
-      </SafeAreaView>
+      </View>
 
       {/* Main Content Feed */}
       <View style={[styles.bodyFlex, isWide && styles.centeredContainer]}>

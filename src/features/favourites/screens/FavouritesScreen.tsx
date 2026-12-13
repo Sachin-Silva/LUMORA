@@ -10,7 +10,7 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
 import { Button } from '@/components/Button';
@@ -30,6 +30,7 @@ type ReadingListFilter = 'all' | 'notes' | 'photos';
 
 export function FavouritesScreen() {
   const theme = useAppTheme();
+  const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const numColumns = width >= 760 ? 2 : 1;
   const isWide = width > 1060;
@@ -112,9 +113,12 @@ export function FavouritesScreen() {
         </Svg>
       </View>
 
-      <SafeAreaView
-        edges={['top']}
-        style={[styles.topSafe, isWide && styles.centered]}
+      <View
+        style={[
+          styles.topSafe,
+          { paddingTop: Math.max(insets.top, 14) + 10 },
+          isWide && styles.centered,
+        ]}
       >
         {/* Minimal, airy top header */}
         <View style={[styles.headerRow, { paddingHorizontal: theme.spacing.md }]}>
@@ -216,7 +220,7 @@ export function FavouritesScreen() {
             </View>
           </View>
         ) : null}
-      </SafeAreaView>
+      </View>
 
       {/* Main List or Empty State */}
       <View style={[styles.bodyFlex, isWide && styles.centered]}>

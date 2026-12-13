@@ -19,7 +19,7 @@ import Animated, {
   useSharedValue,
   withSpring,
 } from 'react-native-reanimated';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
 import { Button } from '@/components/Button';
@@ -37,6 +37,7 @@ import { persistAuthSession, setRegistrationNotice } from '../auth.slice';
 
 export function LoginScreen() {
   const theme = useAppTheme();
+  const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const isDesktop = width >= 640;
   const dispatch = useAppDispatch();
@@ -153,9 +154,15 @@ export function LoginScreen() {
         </Svg>
       </View>
 
-      <SafeAreaView
-        edges={isDesktop ? [] : ['top', 'bottom']}
-        style={[styles.inner, { paddingHorizontal: theme.spacing.lg }]}
+      <View
+        style={[
+          styles.inner,
+          {
+            paddingHorizontal: theme.spacing.lg,
+            paddingTop: isDesktop ? 22 : Math.max(insets.top, 16) + 12,
+            paddingBottom: isDesktop ? 28 : Math.max(insets.bottom, 16) + 12,
+          },
+        ]}
       >
         {/* Minimal top bar: Brand mark + Light/Dark switch */}
         <View style={styles.topRow}>
@@ -414,7 +421,7 @@ export function LoginScreen() {
             </Link>
           </View>
         </FadeInView>
-      </SafeAreaView>
+      </View>
     </View>
   );
 

@@ -14,7 +14,7 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
 import { Button } from '@/components/Button';
@@ -109,6 +109,7 @@ function RuleDot({ met, label }: { met: boolean; label: string }) {
 
 export function RegisterScreen() {
   const theme = useAppTheme();
+  const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const isDesktop = width >= 640;
   const dispatch = useAppDispatch();
@@ -199,9 +200,15 @@ export function RegisterScreen() {
         </Svg>
       </View>
 
-      <SafeAreaView
-        edges={isDesktop ? [] : ['top', 'bottom']}
-        style={[styles.inner, { paddingHorizontal: theme.spacing.lg }]}
+      <View
+        style={[
+          styles.inner,
+          {
+            paddingHorizontal: theme.spacing.lg,
+            paddingTop: isDesktop ? 16 : Math.max(insets.top, 14) + 8,
+            paddingBottom: isDesktop ? 18 : Math.max(insets.bottom, 12) + 8,
+          },
+        ]}
       >
         {/* Compact Top Header: Back + Centered Logo on Top + Light/Dark Switch */}
         <FadeInView offsetY={8} style={styles.topSection}>
@@ -467,7 +474,7 @@ export function RegisterScreen() {
             </Link>
           </View>
         </FadeInView>
-      </SafeAreaView>
+      </View>
     </View>
   );
 

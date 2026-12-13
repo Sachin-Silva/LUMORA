@@ -17,7 +17,7 @@ import Animated, {
   useSharedValue,
   withSpring,
 } from 'react-native-reanimated';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { z } from 'zod';
 
@@ -236,6 +236,7 @@ function MenuRow({
 
 export function ProfileScreen() {
   const theme = useAppTheme();
+  const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const isWide = width > 740;
   const dispatch = useAppDispatch();
@@ -317,7 +318,7 @@ export function ProfileScreen() {
   return (
     <View style={[styles.screen, { backgroundColor: theme.colors.background }]}>
       <ScrollView
-        contentContainerStyle={{ paddingBottom: theme.spacing.xxxl }}
+        contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 24) + 32 }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
@@ -331,9 +332,12 @@ export function ProfileScreen() {
           <View style={styles.orbTopRight} pointerEvents="none" />
           <View style={styles.orbBottomLeft} pointerEvents="none" />
 
-          <SafeAreaView
-            edges={['top']}
-            style={[styles.heroInner, isWide && styles.centered]}
+          <View
+            style={[
+              styles.heroInner,
+              { paddingTop: Math.max(insets.top, 16) + 12 },
+              isWide && styles.centered,
+            ]}
           >
             {/* Top Bar inside Hero: Title + Quick Dark/Light & Edit Icons */}
             <View style={styles.heroTopBar}>
@@ -417,7 +421,7 @@ export function ProfileScreen() {
                 ) : null}
               </View>
             </FadeInView>
-          </SafeAreaView>
+          </View>
 
           {/* Soft Organic Curved Wave Bottom */}
           <View style={styles.heroWaveWrap} pointerEvents="none">
@@ -683,12 +687,24 @@ export function ProfileScreen() {
             </View>
           </FadeInView>
 
-          {/* Clean Interactive Menu Card */}
-          <FadeInView delay={140}>
+          {/* Clean Interactive Menu Cards */}
+          <FadeInView delay={140} style={{ gap: 10 }}>
+            <Text
+              style={[
+                theme.typography.micro,
+                {
+                  color: theme.colors.textMuted,
+                  letterSpacing: 1,
+                  marginLeft: 4,
+                },
+              ]}
+            >
+              QUICK ACCESS
+            </Text>
             <View
               style={[
                 styles.menuCard,
-                theme.shadows.subtle,
+                theme.shadows.card,
                 {
                   backgroundColor: theme.colors.surface,
                   borderColor: theme.colors.border,
@@ -699,14 +715,14 @@ export function ProfileScreen() {
               <MenuRow
                 icon="edit-2"
                 title="Edit Profile"
-                subtitle="Update your name and email address"
+                subtitle="Update your name and email"
                 onPress={handleOpenEdit}
                 showDivider
               />
               <MenuRow
                 icon="bookmark"
                 title="My Reading List"
-                subtitle="View saved books, notes & photos"
+                subtitle="Saved books, notes & photos"
                 badge={totalFavourites > 0 ? String(totalFavourites) : undefined}
                 onPress={() => router.push('/(tabs)/favourites')}
                 showDivider
@@ -714,14 +730,14 @@ export function ProfileScreen() {
               <MenuRow
                 icon="compass"
                 title="Explore Books"
-                subtitle="Discover new genres and authors"
+                subtitle="Browse Open Library genres"
                 onPress={() => router.push('/(tabs)')}
               />
             </View>
           </FadeInView>
 
           {/* Sign Out */}
-          <FadeInView delay={180}>
+          <FadeInView delay={180} style={{ marginTop: 4 }}>
             <Button
               label="Sign Out"
               icon="log-out"

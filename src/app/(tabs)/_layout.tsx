@@ -1,6 +1,7 @@
 import Feather from '@expo/vector-icons/Feather';
 import { Tabs } from 'expo-router';
 import { Platform, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAppTheme } from '@/theme/useAppTheme';
 
@@ -20,16 +21,20 @@ function TabIconBadge({
     <View
       style={[
         styles.iconPill,
-        focused && { backgroundColor: theme.colors.primarySoft },
+        focused && {
+          backgroundColor: theme.colors.primarySoft,
+        },
       ]}
     >
-      <Feather name={name} size={size - 2} color={color} />
+      <Feather name={name} size={size - 3} color={color} />
     </View>
   );
 }
 
 export default function TabsLayout() {
   const theme = useAppTheme();
+  const insets = useSafeAreaInsets();
+  const bottomInset = Platform.OS === 'ios' ? Math.max(insets.bottom, 16) : 10;
 
   return (
     <Tabs
@@ -41,18 +46,19 @@ export default function TabsLayout() {
           backgroundColor: theme.colors.surface,
           borderTopColor: theme.colors.border,
           borderTopWidth: 1,
-          height: Platform.OS === 'ios' ? 86 : 68,
+          height: 62 + bottomInset,
           paddingTop: 8,
-          paddingBottom: Platform.OS === 'ios' ? 24 : 10,
+          paddingBottom: bottomInset,
           ...theme.shadows.card,
         },
         tabBarItemStyle: {
           minHeight: 48,
         },
         tabBarLabelStyle: {
-          fontSize: 12,
+          fontSize: 11,
           fontWeight: '700',
-          marginTop: 2,
+          letterSpacing: 0.2,
+          marginTop: 3,
         },
       }}
     >
@@ -104,7 +110,7 @@ export default function TabsLayout() {
 
 const styles = StyleSheet.create({
   iconPill: {
-    width: 44,
+    width: 48,
     height: 30,
     borderRadius: 15,
     alignItems: 'center',
