@@ -193,7 +193,7 @@ export function PersonalNoteSection({
         {
           backgroundColor: theme.colors.surface,
           borderColor: theme.colors.border,
-          borderRadius: theme.radii.lg,
+          borderRadius: theme.radii.xl,
           padding: theme.spacing.lg,
           gap: theme.spacing.md,
         },
@@ -201,11 +201,18 @@ export function PersonalNoteSection({
     >
       <View style={styles.headerRow}>
         <View style={styles.titleRow}>
-          <Feather name="edit-3" size={18} color={theme.colors.primary} />
+          <View
+            style={[
+              styles.headerIconPill,
+              { backgroundColor: theme.colors.primarySoft },
+            ]}
+          >
+            <Feather name="edit-3" size={16} color={theme.colors.primary} />
+          </View>
           <Text
             style={[
               theme.typography.heading,
-              { color: theme.colors.text, marginLeft: theme.spacing.xs },
+              { color: theme.colors.text, marginLeft: theme.spacing.sm },
             ]}
           >
             My Reading Note & Photo
@@ -508,6 +515,13 @@ const styles = StyleSheet.create({
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
+  },
+  headerIconPill: {
+    width: 34,
+    height: 34,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   errorBanner: {
     flexDirection: 'row',

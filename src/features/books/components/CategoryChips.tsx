@@ -1,7 +1,19 @@
-import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
+import Feather from '@expo/vector-icons/Feather';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import type { FeatherIconName } from '@/components/Button';
 import { useAppTheme } from '@/theme/useAppTheme';
 import type { BookCategory } from '../books.types';
+
+const CATEGORY_ICONS: Record<string, FeatherIconName> = {
+  fiction: 'book-open',
+  science_fiction: 'cpu',
+  mystery: 'search',
+  fantasy: 'feather',
+  history: 'clock',
+  philosophy: 'compass',
+};
 
 interface CategoryChipsProps {
   categories: BookCategory[];
@@ -27,6 +39,8 @@ export function CategoryChips({
     >
       {categories.map((category) => {
         const selected = category.id === selectedId;
+        const iconName = CATEGORY_ICONS[category.id] ?? 'book';
+
         return (
           <Pressable
             key={category.id}
@@ -34,33 +48,61 @@ export function CategoryChips({
             accessibilityRole="tab"
             accessibilityState={{ selected }}
             style={({ pressed }) => [
-              styles.chip,
+              styles.chipWrap,
+              selected && theme.shadows.subtle,
               {
-                backgroundColor: selected
-                  ? theme.colors.primary
-                  : theme.colors.surface,
-                borderColor: selected
-                  ? theme.colors.primary
-                  : theme.colors.border,
                 borderRadius: theme.radii.pill,
-                minHeight: 44,
-                paddingHorizontal: theme.spacing.md,
-                opacity: pressed ? 0.85 : 1,
+                opacity: pressed ? 0.88 : 1,
               },
             ]}
           >
-            <Text
-              style={[
-                theme.typography.captionBold,
-                {
-                  color: selected
-                    ? theme.colors.primaryText
-                    : theme.colors.textSecondary,
-                },
-              ]}
-            >
-              {category.label}
-            </Text>
+            {selected ? (
+              <LinearGradient
+                colors={theme.colors.gradientButton}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={[
+                  styles.chip,
+                  {
+                    borderRadius: theme.radii.pill,
+                    borderColor: 'transparent',
+                    paddingHorizontal: theme.spacing.md,
+                  },
+                ]}
+              >
+                <Feather name={iconName} size={14} color="#FFFFFF" />
+                <Text
+                  style={[
+                    theme.typography.captionBold,
+                    { color: '#FFFFFF', marginLeft: 6 },
+                  ]}
+                >
+                  {category.label}
+                </Text>
+              </LinearGradient>
+            ) : (
+              <View
+                style={[
+                  styles.chip,
+                  {
+                    backgroundColor: theme.colors.surface,
+                    borderColor: theme.colors.border,
+                    borderRadius: theme.radii.pill,
+                    paddingHorizontal: theme.spacing.md,
+                  },
+                ]}
+              >
+                <Feather name={iconName} size={14} color={theme.colors.primary} />
+                <Text
+                  style={[
+                    theme.typography.captionBold,
+                    { color: theme.colors.textSecondary, marginLeft: 6 },
+                  ]}
+                >
+                  {category.label}
+                </Text>
+              </View>
+            )}
           </Pressable>
         );
       })}
@@ -71,11 +113,16 @@ export function CategoryChips({
 const styles = StyleSheet.create({
   container: {
     alignItems: 'center',
-    paddingVertical: 4,
+    paddingVertical: 6,
+  },
+  chipWrap: {
+    overflow: 'hidden',
   },
   chip: {
-    borderWidth: 1,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    minHeight: 44,
+    borderWidth: 1,
   },
 });

@@ -20,6 +20,14 @@ jest.mock('expo-image', () => {
   };
 });
 
+jest.mock('expo-linear-gradient', () => {
+  const React = require('react');
+  const { View } = require('react-native');
+  return {
+    LinearGradient: (props) => React.createElement(View, props),
+  };
+});
+
 jest.mock('@expo/vector-icons/Feather', () => {
   const React = require('react');
   const { Text } = require('react-native');
@@ -31,19 +39,36 @@ jest.mock('@expo/vector-icons/Feather', () => {
 jest.mock('react-native-reanimated', () => {
   const React = require('react');
   const { View } = require('react-native');
+  const chainable = {
+    duration: () => chainable,
+    delay: () => chainable,
+    springify: () => chainable,
+    damping: () => chainable,
+    stiffness: () => chainable,
+  };
   return {
     __esModule: true,
     default: {
       View: (props) => React.createElement(View, props),
     },
+    FadeIn: chainable,
+    FadeInDown: chainable,
+    FadeInUp: chainable,
+    Easing: {
+      inOut: () => () => 0,
+      ease: () => 0,
+      out: () => () => 0,
+      cubic: () => 0,
+    },
     useSharedValue: (initial) => ({
       value: initial,
-      set: (next) => {
-        return next;
-      },
+      set: (next) => next,
     }),
     useAnimatedStyle: (fn) => fn(),
     withSpring: (val) => val,
+    withTiming: (val) => val,
+    withDelay: (_d, val) => val,
+    withRepeat: (val) => val,
     withSequence: (...vals) => vals[vals.length - 1],
   };
 });

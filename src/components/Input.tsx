@@ -39,12 +39,14 @@ export function Input({
       ? theme.colors.primary
       : theme.colors.border;
 
+  const fieldBg = focused ? theme.colors.surface : theme.colors.surfaceElevated;
+
   return (
     <View style={styles.wrapper}>
       <Text
         style={[
           theme.typography.captionBold,
-          { color: theme.colors.text, marginBottom: theme.spacing.xxs + 2 },
+          { color: theme.colors.text, marginBottom: 6 },
         ]}
       >
         {label}
@@ -52,22 +54,34 @@ export function Input({
       <View
         style={[
           styles.fieldRow,
+          focused && theme.shadows.subtle,
           {
-            backgroundColor: theme.colors.surface,
+            backgroundColor: fieldBg,
             borderColor,
             borderRadius: theme.radii.md,
-            minHeight: theme.touchTarget.minSize,
+            minHeight: theme.touchTarget.minSize + 2,
             paddingHorizontal: theme.spacing.sm,
           },
         ]}
       >
         {leftIcon ? (
-          <Feather
-            name={leftIcon}
-            size={18}
-            color={focused ? theme.colors.primary : theme.colors.textMuted}
-            style={{ marginRight: theme.spacing.xs }}
-          />
+          <View
+            style={[
+              styles.iconPill,
+              {
+                backgroundColor: focused
+                  ? theme.colors.primarySoft
+                  : 'transparent',
+                borderRadius: theme.radii.sm,
+              },
+            ]}
+          >
+            <Feather
+              name={leftIcon}
+              size={17}
+              color={focused ? theme.colors.primary : theme.colors.textMuted}
+            />
+          </View>
         ) : null}
         <TextInput
           placeholderTextColor={theme.colors.textMuted}
@@ -99,18 +113,18 @@ export function Input({
             <Feather
               name={hidden ? 'eye' : 'eye-off'}
               size={18}
-              color={theme.colors.textMuted}
+              color={focused ? theme.colors.primary : theme.colors.textMuted}
             />
           </Pressable>
         ) : null}
       </View>
       {error ? (
-        <View style={[styles.errorRow, { marginTop: theme.spacing.xxs }]}>
+        <View style={[styles.errorRow, { marginTop: theme.spacing.xxs + 2 }]}>
           <Feather name="alert-circle" size={14} color={theme.colors.danger} />
           <Text
             style={[
               theme.typography.caption,
-              { color: theme.colors.danger, marginLeft: 4, flex: 1 },
+              { color: theme.colors.danger, marginLeft: 5, flex: 1 },
             ]}
           >
             {error}
@@ -139,9 +153,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderWidth: 1.5,
   },
+  iconPill: {
+    width: 30,
+    height: 30,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 8,
+  },
   input: {
     flex: 1,
-    paddingVertical: 10,
+    paddingVertical: 11,
   },
   eyeButton: {
     minWidth: 44,
