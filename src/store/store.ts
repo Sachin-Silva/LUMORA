@@ -16,6 +16,7 @@ import favouritesReducer, {
   toggleFavourite,
 } from '@/features/favourites/favourites.slice';
 import { saveFavouritesToStorage } from '@/features/favourites/favourites.storage';
+import { deletePersistedPhoto } from '@/features/notes/media.service';
 import themeReducer from '@/theme/theme.slice';
 
 const favouritesPersistenceMiddleware = createListenerMiddleware();
@@ -30,7 +31,16 @@ favouritesPersistenceMiddleware.startListening({
     clearBookNote
   ),
   effect: async (_action, listenerApi) => {
+    const prevState = listenerApi.getOriginalState() as RootState;
     const state = listenerApi.getState() as RootState;
+
+    // Clean up persisted photo files if a book was unfavourited
+    for (const [bookId, prevBook] of Object.entries(prevState.favourites.items)) {
+      if (!state.favourites.items[bookId] && prevBook.note?.photoUri) {
+        deletePersistedPhoto(prevBook.note.photoUri);
+      }
+    }
+
     await saveFavouritesToStorage({
       items: state.favourites.items,
       order: state.favourites.order,
