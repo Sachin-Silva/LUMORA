@@ -7,6 +7,9 @@ LUMORA is a cross-platform React Native (Expo SDK 58 + TypeScript) book discover
 - **Last digit (`6`) — Domain: Books & Reading** — Discover books by subject or search query, inspect full book metadata, and curate a persistent reading list powered by the [Open Library API](https://openlibrary.org/developers/api).
 - **2nd-last digit (`9`) — Twist: Personal Notes & Photos** — Attach a personal reading note and a camera or gallery photo to any favourited book. Notes and photos persist across app restarts, appear on the Details screen (with indicator previews on Favourites cards), support editing and removal, and handle Camera/Photo Library permission denials cleanly.
 
+### Demo Video
+- **[Watch the LUMORA Demo & Code Walkthrough Video (Google Drive)](https://drive.google.com/file/d/1zq1Hgf4fAq5aLEeTMD3kCctXPSpYZirL/view?usp=sharing)**
+
 ---
 
 ## Features Overview
