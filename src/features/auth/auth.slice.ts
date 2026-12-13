@@ -1,0 +1,116 @@
+import { createAsyncThunk, createSlice, type PayloadAction } from '@reduxjs/toolkit';
+
+import {
+  clearSecureSession,
+  loadSecureSession,
+  saveSecureSession,
+} from './auth.storage';
+import type { AuthUser, StoredSession } from './auth.types';
+
+interface AuthState {
+  user: AuthUser | null;
+  accessToken: string | null;
+  hydrated: boolean;
+  registrationNotice: string | null;
+}
+
+const initialState: AuthState = {
+  user: null,
+  accessToken: null,
+  hydrated: false,
+  registrationNotice: null,
+};
+
+export const hydrateAuthSession = createAsyncThunk<StoredSession | null>(
+  'auth/hydrateSession',
+  async () => {
+    const stored = await loadSecureSession();
+    if (!stored) {
+      return null;
+    }
+
+    // Attempt to verify/refresh the user profile from DummyJSON while allowing
+    // offline restart resilience if the device temporarily lacks connectivity.
+    try {
+      const response = await fetch('https://dummyjson.com/auth/me', {
+        headers: { Authorization: `Bearer ${stored.accessToken}` },
+      });
+      if (response.ok) {
+        const freshUser = (await response.json()) as AuthUser;
+        const refreshedSession: StoredSession = {
+          ...stored,
+          user: {
+            id: freshUser.id,
+            username: freshUser.username,
+            email: freshUser.email,
+            firstName: freshUser.firstName,
+            lastName: freshUser.lastName,
+            image: freshUser.image,
+          },
+        };
+        await saveSecureSession(refreshedSession);
+        return refreshedSession;
+      }
+      if (response.status === 401) {
+        await clearSecureSession();
+        return null;
+      }
+    } catch {
+      // Network unavailable — preserve verified stored session for offline startup
+    }
+
+    return stored;
+  }
+);
+
+export const persistAuthSession = createAsyncThunk<StoredSession, StoredSession>(
+  'auth/persistSession',
+  async (session) => {
+    await saveSecureSession(session);
+    return session;
+  }
+);
+
+export const logoutUser = createAsyncThunk('auth/logout', async () => {
+  await clearSecureSession();
+});
+
+const authSlice = createSlice({
+  name: 'auth',
+  initialState,
+  reducers: {
+    setRegistrationNotice(state, action: PayloadAction<string | null>) {
+      state.registrationNotice = action.payload;
+    },
+  },
+  extraReducers: (builder) => {
+    builder
+      .addCase(hydrateAuthSession.fulfilled, (state, action) => {
+        if (action.payload) {
+          state.user = action.payload.user;
+          state.accessToken = action.payload.accessToken;
+        } else {
+          state.user = null;
+          state.accessToken = null;
+        }
+        state.hydrated = true;
+      })
+      .addCase(hydrateAuthSession.rejected, (state) => {
+        state.user = null;
+        state.accessToken = null;
+        state.hydrated = true;
+      })
+      .addCase(persistAuthSession.fulfilled, (state, action) => {
+        state.user = action.payload.user;
+        state.accessToken = action.payload.accessToken;
+        state.registrationNotice = null;
+      })
+      .addCase(logoutUser.fulfilled, (state) => {
+        state.user = null;
+        state.accessToken = null;
+      });
+  },
+});
+
+export const { setRegistrationNotice } = authSlice.actions;
+export default authSlice.reducer;
