@@ -2,8 +2,12 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import {
+  initialWindowMetrics,
+  SafeAreaProvider,
+} from 'react-native-safe-area-context';
 import { Provider } from 'react-redux';
 
 import { hydrateAuthSession } from '@/features/auth/auth.slice';
@@ -13,7 +17,9 @@ import { store } from '@/store/store';
 import { hydrateTheme } from '@/theme/theme.slice';
 import { useAppTheme } from '@/theme/useAppTheme';
 
-SplashScreen.preventAutoHideAsync();
+if (Platform.OS !== 'web') {
+  SplashScreen.preventAutoHideAsync().catch(() => {});
+}
 
 function RootNavigator() {
   const dispatch = useAppDispatch();
@@ -26,6 +32,7 @@ function RootNavigator() {
   );
 
   const isReady = authHydrated && themeHydrated && favouritesHydrated;
+  const isNative = Platform.OS !== 'web';
 
   useEffect(() => {
     dispatch(hydrateAuthSession());
@@ -34,10 +41,10 @@ function RootNavigator() {
   }, [dispatch]);
 
   useEffect(() => {
-    if (isReady) {
-      SplashScreen.hideAsync();
+    if (isReady && isNative) {
+      SplashScreen.hideAsync().catch(() => {});
     }
-  }, [isReady]);
+  }, [isReady, isNative]);
 
   const navigationTheme = useMemo(() => {
     const base = theme.isDark ? DarkTheme : DefaultTheme;
@@ -69,36 +76,33 @@ function RootNavigator() {
       <Stack
         screenOptions={{
           headerShown: false,
-          animation: 'fade',
-          animationDuration: 240,
+          ...(isNative ? { animation: 'fade', animationDuration: 240 } : {}),
         }}
       >
         <Stack.Protected guard={isAuthenticated}>
           <Stack.Screen
             name="(tabs)"
-            options={{
-              animation: 'fade',
-              animationDuration: 260,
-            }}
+            options={isNative ? { animation: 'fade', animationDuration: 260 } : undefined}
           />
           <Stack.Screen
             name="book/[id]"
             options={{
               headerShown: false,
-              animation: 'slide_from_right',
-              animationDuration: 280,
-              gestureEnabled: true,
-              fullScreenGestureEnabled: true,
+              ...(isNative
+                ? {
+                    animation: 'slide_from_right',
+                    animationDuration: 280,
+                    gestureEnabled: true,
+                    fullScreenGestureEnabled: true,
+                  }
+                : {}),
             }}
           />
         </Stack.Protected>
         <Stack.Protected guard={!isAuthenticated}>
           <Stack.Screen
             name="(auth)"
-            options={{
-              animation: 'fade',
-              animationDuration: 260,
-            }}
+            options={isNative ? { animation: 'fade', animationDuration: 260 } : undefined}
           />
         </Stack.Protected>
       </Stack>
@@ -109,9 +113,11 @@ function RootNavigator() {
 export default function RootLayout() {
   return (
     <GestureHandlerRootView style={styles.root}>
-      <Provider store={store}>
-        <RootNavigator />
-      </Provider>
+      <SafeAreaProvider initialMetrics={initialWindowMetrics}>
+        <Provider store={store}>
+          <RootNavigator />
+        </Provider>
+      </SafeAreaProvider>
     </GestureHandlerRootView>
   );
 }

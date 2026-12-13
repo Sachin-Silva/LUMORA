@@ -44,9 +44,13 @@ export const hydrateAuthSession = createAsyncThunk<StoredSession | null>(
     // Attempt to verify/refresh the user profile from DummyJSON while allowing
     // offline restart resilience if the device temporarily lacks connectivity.
     try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 5000);
       const response = await fetch('https://dummyjson.com/auth/me', {
         headers: { Authorization: `Bearer ${stored.accessToken}` },
+        signal: controller.signal,
       });
+      clearTimeout(timeout);
       if (response.ok) {
         const freshUser = (await response.json()) as AuthUser;
         const refreshedSession: StoredSession = {
