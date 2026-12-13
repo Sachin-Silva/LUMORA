@@ -65,7 +65,7 @@ Scan the QR code with **Expo Go** (Android/iOS) or press `a` / `i` to open in an
 ### Demo Login Credentials (DummyJSON)
 - **Username:** `emilys`
 - **Password:** `emilyspass`
-*(You can also tap the "Tap to fill DummyJSON test account" card on the Login screen, or test full Registration validation before signing in.)*
+*(You can also test full Registration validation on the Sign Up screen before signing in.)*
 
 ### Verification Scripts
 

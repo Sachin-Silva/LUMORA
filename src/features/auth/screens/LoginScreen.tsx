@@ -19,103 +19,20 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withRepeat,
-  withSpring,
   withTiming,
 } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button, type FeatherIconName } from '@/components/Button';
+import { Button } from '@/components/Button';
 import { FadeInView } from '@/components/FadeInView';
 import { Input } from '@/components/Input';
 import { LumoraLogo } from '@/components/LumoraLogo';
 import { WaveHeader } from '@/components/WaveHeader';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
-import { setPersistedThemeMode } from '@/theme/theme.slice';
 import { useAppTheme } from '@/theme/useAppTheme';
 import { useLoginMutation } from '../auth.api';
 import { loginSchema, type LoginFormValues } from '../auth.schema';
 import { persistAuthSession, setRegistrationNotice } from '../auth.slice';
-
-function QuickAccessTile({
-  icon,
-  label,
-  active,
-  onPress,
-  accessibilityLabel,
-}: {
-  icon: FeatherIconName;
-  label: string;
-  active?: boolean;
-  onPress: () => void;
-  accessibilityLabel: string;
-}) {
-  const theme = useAppTheme();
-  const [hovered, setHovered] = useState(false);
-  const scale = useSharedValue(1);
-  const translateY = useSharedValue(0);
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }, { translateY: translateY.value }],
-  }));
-
-  return (
-    <Animated.View style={[styles.quickTileWrap, animatedStyle]}>
-      <Pressable
-        onPress={onPress}
-        onHoverIn={() => {
-          setHovered(true);
-          scale.set(withSpring(1.05, { damping: 14, stiffness: 320 }));
-          translateY.set(withSpring(-3, { damping: 14, stiffness: 320 }));
-        }}
-        onHoverOut={() => {
-          setHovered(false);
-          scale.set(withSpring(1, { damping: 14, stiffness: 320 }));
-          translateY.set(withSpring(0, { damping: 14, stiffness: 320 }));
-        }}
-        onPressIn={() => {
-          scale.set(withSpring(0.93, { damping: 14, stiffness: 380 }));
-        }}
-        onPressOut={() => {
-          scale.set(withSpring(hovered ? 1.05 : 1, { damping: 14, stiffness: 340 }));
-        }}
-        accessibilityRole="button"
-        accessibilityLabel={accessibilityLabel}
-        style={[
-          styles.quickTile,
-          hovered || active ? theme.shadows.card : theme.shadows.subtle,
-          {
-            backgroundColor: active
-              ? theme.colors.primarySoft
-              : theme.colors.surface,
-            borderColor:
-              hovered || active ? theme.colors.primary : theme.colors.border,
-            borderRadius: theme.radii.md + 2,
-          },
-        ]}
-      >
-        <Feather
-          name={icon}
-          size={20}
-          color={hovered || active ? theme.colors.primary : theme.colors.accent}
-        />
-        <Text
-          style={[
-            theme.typography.micro,
-            {
-              color:
-                hovered || active
-                  ? theme.colors.primary
-                  : theme.colors.textSecondary,
-              marginTop: 4,
-            },
-          ]}
-        >
-          {label}
-        </Text>
-      </Pressable>
-    </Animated.View>
-  );
-}
 
 export function LoginScreen() {
   const theme = useAppTheme();
@@ -125,8 +42,8 @@ export function LoginScreen() {
   const registrationNotice = useAppSelector((state) => state.auth.registrationNotice);
   const [login, { isLoading }] = useLoginMutation();
   const [serverError, setServerError] = useState<string | null>(null);
-  const [activeDemo, setActiveDemo] = useState<'emilys' | 'michaelw' | null>(null);
-  const [demoLinkHovered, setDemoLinkHovered] = useState(false);
+  const [forgotInfoVisible, setForgotInfoVisible] = useState(false);
+  const [forgotHovered, setForgotHovered] = useState(false);
   const [signupHovered, setSignupHovered] = useState(false);
 
   const logoFloat = useSharedValue(0);
@@ -148,7 +65,6 @@ export function LoginScreen() {
   const {
     control,
     handleSubmit,
-    setValue,
     formState: { errors },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
@@ -160,6 +76,7 @@ export function LoginScreen() {
 
   const onSubmit = async (values: LoginFormValues) => {
     setServerError(null);
+    setForgotInfoVisible(false);
     try {
       const response = await login({
         username: values.username.trim(),
@@ -187,25 +104,9 @@ export function LoginScreen() {
           : undefined;
       setServerError(
         maybeData?.message ??
-          'Unable to sign in. Please check your credentials and connection.'
+          'Invalid username or password. Please check your credentials and try again.'
       );
     }
-  };
-
-  const fillDemoAccount = (account: 'emilys' | 'michaelw') => {
-    setServerError(null);
-    setActiveDemo(account);
-    if (account === 'emilys') {
-      setValue('username', 'emilys', { shouldValidate: true });
-      setValue('password', 'emilyspass', { shouldValidate: true });
-    } else {
-      setValue('username', 'michaelw', { shouldValidate: true });
-      setValue('password', 'michaelwpass', { shouldValidate: true });
-    }
-  };
-
-  const handleToggleTheme = () => {
-    void dispatch(setPersistedThemeMode(theme.isDark ? 'light' : 'dark'));
   };
 
   const content = (
@@ -220,21 +121,19 @@ export function LoginScreen() {
         { backgroundColor: theme.colors.surface },
       ]}
     >
-      {/* Sleek Smooth Bezier Wave Hero with Bespoke Vector Logo */}
-      <WaveHeader minHeight={248}>
+      <WaveHeader minHeight={254}>
         <SafeAreaView edges={isDesktop ? [] : ['top']} style={styles.heroInner}>
           <FadeInView offsetY={10} style={styles.heroCenter}>
             <Animated.View style={logoAnimatedStyle}>
-              <LumoraLogo size={64} variant="white" />
+              <LumoraLogo size={66} variant="white" />
             </Animated.View>
 
-            <Text style={styles.welcomeTitle}>Welcome</Text>
-            <Text style={styles.welcomeSubtitle}>Sign in to continue</Text>
+            <Text style={styles.welcomeTitle}>Welcome Back</Text>
+            <Text style={styles.welcomeSubtitle}>Sign in to continue to LUMORA</Text>
           </FadeInView>
         </SafeAreaView>
       </WaveHeader>
 
-      {/* Clean Minimalist White Form Sheet */}
       <View
         style={[
           styles.formSheet,
@@ -305,23 +204,55 @@ export function LoginScreen() {
           </FadeInView>
         ) : null}
 
-        <FadeInView delay={70} style={{ gap: 14 }}>
+        {forgotInfoVisible ? (
+          <FadeInView delay={30}>
+            <View
+              style={[
+                styles.banner,
+                {
+                  backgroundColor: theme.colors.primarySoft,
+                  borderColor: theme.colors.border,
+                  borderRadius: theme.radii.md,
+                  padding: theme.spacing.sm,
+                  marginBottom: theme.spacing.md,
+                },
+              ]}
+            >
+              <Feather name="info" size={17} color={theme.colors.primary} />
+              <Text
+                style={[
+                  theme.typography.caption,
+                  { color: theme.colors.textSecondary, marginLeft: theme.spacing.xs, flex: 1 },
+                ]}
+              >
+                Please check your registered email or contact support to reset your account password.
+              </Text>
+              <Pressable
+                onPress={() => setForgotInfoVisible(false)}
+                accessibilityLabel="Close password help"
+                hitSlop={10}
+              >
+                <Feather name="x" size={16} color={theme.colors.textMuted} />
+              </Pressable>
+            </View>
+          </FadeInView>
+        ) : null}
+
+        <FadeInView delay={70} style={{ gap: 16 }}>
           <Controller
             control={control}
             name="username"
             render={({ field: { onChange, onBlur, value } }) => (
               <Input
+                label="Username"
                 leftIcon="user"
-                placeholder="Username"
+                placeholder="Enter your username"
                 autoCapitalize="none"
                 autoCorrect={false}
                 textContentType="username"
                 value={value}
                 onBlur={onBlur}
-                onChangeText={(txt) => {
-                  setActiveDemo(null);
-                  onChange(txt);
-                }}
+                onChangeText={onChange}
                 error={errors.username?.message}
                 testID="login-username-input"
               />
@@ -333,17 +264,15 @@ export function LoginScreen() {
             name="password"
             render={({ field: { onChange, onBlur, value } }) => (
               <Input
+                label="Password"
                 leftIcon="lock"
-                placeholder="Password"
+                placeholder="Enter your password"
                 isPassword
                 autoCapitalize="none"
                 textContentType="password"
                 value={value}
                 onBlur={onBlur}
-                onChangeText={(txt) => {
-                  setActiveDemo(null);
-                  onChange(txt);
-                }}
+                onChangeText={onChange}
                 error={errors.password?.message}
                 testID="login-password-input"
               />
@@ -352,31 +281,32 @@ export function LoginScreen() {
 
           <View style={styles.rightLinkRow}>
             <Pressable
-              onPress={() => fillDemoAccount('emilys')}
-              onHoverIn={() => setDemoLinkHovered(true)}
-              onHoverOut={() => setDemoLinkHovered(false)}
+              onPress={() => setForgotInfoVisible((prev) => !prev)}
+              onHoverIn={() => setForgotHovered(true)}
+              onHoverOut={() => setForgotHovered(false)}
               accessibilityRole="button"
-              accessibilityLabel="Fill demo credentials"
+              accessibilityLabel="Forgot password"
               style={styles.inlineLinkBtn}
             >
               <Text
                 style={[
                   theme.typography.captionBold,
                   {
-                    color: demoLinkHovered
+                    color: forgotHovered
                       ? theme.colors.accent
                       : theme.colors.primary,
-                    textDecorationLine: demoLinkHovered ? 'underline' : 'none',
+                    textDecorationLine: forgotHovered ? 'underline' : 'none',
                   },
                 ]}
               >
-                Use Demo Account?
+                Forgot Password?
               </Text>
             </Pressable>
           </View>
 
           <Button
-            label="Login"
+            label="Sign In"
+            icon="log-in"
             onPress={handleSubmit(onSubmit)}
             loading={isLoading}
             fullWidth
@@ -384,56 +314,34 @@ export function LoginScreen() {
           />
         </FadeInView>
 
-        {/* Divider + 3 Interactive Quick-Access Cards */}
-        <FadeInView delay={140} style={{ marginTop: theme.spacing.xl }}>
-          <View style={styles.dividerRow}>
-            <View
-              style={[styles.dividerLine, { backgroundColor: theme.colors.border }]}
-            />
+        <FadeInView delay={140}>
+          <View
+            style={[
+              styles.securityFoot,
+              {
+                backgroundColor: theme.colors.surfaceElevated,
+                borderRadius: theme.radii.md,
+                marginTop: theme.spacing.xl,
+                paddingVertical: 10,
+                paddingHorizontal: 14,
+              },
+            ]}
+          >
+            <Feather name="shield" size={15} color={theme.colors.primary} />
             <Text
               style={[
                 theme.typography.caption,
-                {
-                  color: theme.colors.textMuted,
-                  marginHorizontal: theme.spacing.sm,
-                },
+                { color: theme.colors.textSecondary, marginLeft: 8 },
               ]}
             >
-              or continue with
+              Encrypted session stored in device Keychain / Keystore
             </Text>
-            <View
-              style={[styles.dividerLine, { backgroundColor: theme.colors.border }]}
-            />
-          </View>
-
-          <View style={[styles.quickRow, { marginTop: theme.spacing.md }]}>
-            <QuickAccessTile
-              icon="user-check"
-              label="Emily"
-              active={activeDemo === 'emilys'}
-              onPress={() => fillDemoAccount('emilys')}
-              accessibilityLabel="Fill Emily demo account"
-            />
-            <QuickAccessTile
-              icon="users"
-              label="Michael"
-              active={activeDemo === 'michaelw'}
-              onPress={() => fillDemoAccount('michaelw')}
-              accessibilityLabel="Fill Michael demo account"
-            />
-            <QuickAccessTile
-              icon={theme.isDark ? 'sun' : 'moon'}
-              label={theme.isDark ? 'Light' : 'Dark'}
-              onPress={handleToggleTheme}
-              accessibilityLabel="Toggle light or dark theme"
-            />
           </View>
         </FadeInView>
 
-        {/* Sign Up Footer */}
-        <FadeInView delay={200}>
-          <View style={[styles.footerRow, { marginTop: theme.spacing.xl }]}>
-            <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
+        <FadeInView delay={190}>
+          <View style={[styles.footerRow, { marginTop: theme.spacing.lg }]}>
+            <Text style={[theme.typography.body, { color: theme.colors.textSecondary }]}>
               Don&apos;t have an account?{' '}
             </Text>
             <Link href="/register" asChild>
@@ -444,11 +352,12 @@ export function LoginScreen() {
               >
                 <Text
                   style={[
-                    theme.typography.captionBold,
+                    theme.typography.bodyMedium,
                     {
                       color: signupHovered
                         ? theme.colors.accent
                         : theme.colors.primary,
+                      fontWeight: '700',
                       textDecorationLine: signupHovered ? 'underline' : 'none',
                     },
                   ]}
@@ -510,7 +419,7 @@ const styles = StyleSheet.create({
   },
   desktopFrame: {
     flex: 0,
-    maxWidth: 420,
+    maxWidth: 430,
     width: '100%',
     borderRadius: 34,
     borderWidth: 1,
@@ -539,8 +448,8 @@ const styles = StyleSheet.create({
   },
   formSheet: {
     flex: 1,
-    paddingTop: 10,
-    paddingBottom: 28,
+    paddingTop: 12,
+    paddingBottom: 30,
   },
   banner: {
     flexDirection: 'row',
@@ -549,35 +458,17 @@ const styles = StyleSheet.create({
   },
   rightLinkRow: {
     alignItems: 'flex-end',
-    marginTop: -6,
+    marginTop: -8,
   },
   inlineLinkBtn: {
-    minHeight: 38,
+    minHeight: 40,
     justifyContent: 'center',
     paddingHorizontal: 4,
   },
-  dividerRow: {
+  securityFoot: {
     flexDirection: 'row',
-    alignItems: 'center',
-  },
-  dividerLine: {
-    flex: 1,
-    height: 1,
-  },
-  quickRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: 14,
-  },
-  quickTileWrap: {
-    flex: 1,
-  },
-  quickTile: {
-    minHeight: 66,
-    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 10,
   },
   footerRow: {
     flexDirection: 'row',
@@ -585,7 +476,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   linkTouch: {
-    minHeight: 44,
+    minHeight: 48,
     justifyContent: 'center',
     paddingHorizontal: 4,
   },
