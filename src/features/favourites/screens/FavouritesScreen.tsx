@@ -13,7 +13,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
-import { Button, type FeatherIconName } from '@/components/Button';
+import { Button } from '@/components/Button';
 import { FadeInView } from '@/components/FadeInView';
 import { LumoraHeroArt } from '@/components/LumoraHeroArt';
 import { StateView } from '@/components/StateView';
@@ -93,21 +93,20 @@ export function FavouritesScreen() {
   const filters: {
     id: ReadingListFilter;
     label: string;
-    icon: FeatherIconName;
     count: number;
   }[] = [
-    { id: 'all', label: 'All Saved', icon: 'bookmark', count: favourites.length },
-    { id: 'notes', label: 'With Notes', icon: 'file-text', count: notesCount },
-    { id: 'photos', label: 'With Photos', icon: 'camera', count: photosCount },
+    { id: 'all', label: 'All', count: favourites.length },
+    { id: 'notes', label: 'Notes', count: notesCount },
+    { id: 'photos', label: 'Photos', count: photosCount },
   ];
 
   return (
     <View style={[styles.screen, { backgroundColor: theme.colors.background }]}>
-      {/* Calm pastel sky-blue top wave wash */}
+      {/* Light, calm pastel sky-blue top wave wash */}
       <View style={styles.topBackdropWrap} pointerEvents="none">
-        <Svg width="100%" height="162" viewBox="0 0 420 162" preserveAspectRatio="none">
+        <Svg width="100%" height="122" viewBox="0 0 420 122" preserveAspectRatio="none">
           <Path
-            d="M0 0 H420 V110 C340 148, 240 98, 152 130 C88 152, 36 138, 0 120 Z"
+            d="M0 0 H420 V84 C340 112, 240 74, 152 98 C88 114, 36 104, 0 90 Z"
             fill={theme.isDark ? '#0E1C36' : '#E6F2FF'}
           />
         </Svg>
@@ -117,7 +116,7 @@ export function FavouritesScreen() {
         edges={['top']}
         style={[styles.topSafe, isWide && styles.centered]}
       >
-        {/* Airy Top Header */}
+        {/* Minimal, airy top header */}
         <View style={[styles.headerRow, { paddingHorizontal: theme.spacing.md }]}>
           <View style={styles.headerTextCol}>
             <Text style={[theme.typography.title, { color: theme.colors.text }]}>
@@ -129,7 +128,9 @@ export function FavouritesScreen() {
                 { color: theme.colors.textSecondary, marginTop: 2 },
               ]}
             >
-              Your saved books, personal notes & reading photos
+              {favourites.length === 0
+                ? 'No books saved yet'
+                : `${favourites.length} ${favourites.length === 1 ? 'book' : 'books'} saved`}
             </Text>
           </View>
 
@@ -162,10 +163,20 @@ export function FavouritesScreen() {
           </Pressable>
         </View>
 
-        {/* Compact Summary Metrics Strip (only when user has saved books) */}
+        {/* Single-row segmented filter bar — clean, never wraps */}
         {favourites.length > 0 ? (
-          <FadeInView delay={30} style={{ paddingHorizontal: theme.spacing.md, marginTop: 14 }}>
-            <View style={styles.filterRow}>
+          <View style={{ paddingHorizontal: theme.spacing.md, marginTop: 14 }}>
+            <View
+              style={[
+                styles.segmentedTrack,
+                theme.shadows.subtle,
+                {
+                  backgroundColor: theme.colors.surface,
+                  borderColor: theme.colors.border,
+                  borderRadius: theme.radii.lg,
+                },
+              ]}
+            >
               {filters.map((filter) => {
                 const selected = activeFilter === filter.id;
                 return (
@@ -174,77 +185,36 @@ export function FavouritesScreen() {
                     onPress={() => setActiveFilter(filter.id)}
                     accessibilityRole="tab"
                     accessibilityState={{ selected }}
-                    style={({ pressed }) => [
-                      styles.filterPillWrap,
-                      selected && theme.shadows.subtle,
-                      {
-                        borderRadius: theme.radii.pill,
-                        opacity: pressed ? 0.88 : 1,
-                      },
-                    ]}
+                    style={styles.segmentWrap}
                   >
                     {selected ? (
                       <LinearGradient
                         colors={theme.colors.gradientButton}
                         start={{ x: 0, y: 0 }}
                         end={{ x: 1, y: 1 }}
-                        style={styles.filterPill}
+                        style={styles.segmentItem}
                       >
-                        <Feather name={filter.icon} size={13} color="#FFFFFF" />
-                        <Text style={styles.filterTextActive}>
-                          {filter.label}
+                        <Text style={styles.segmentTextActive}>
+                          {filter.label} ({filter.count})
                         </Text>
-                        <View style={styles.countBubbleActive}>
-                          <Text style={styles.countBubbleTextActive}>
-                            {filter.count}
-                          </Text>
-                        </View>
                       </LinearGradient>
                     ) : (
-                      <View
-                        style={[
-                          styles.filterPill,
-                          {
-                            backgroundColor: theme.colors.surface,
-                            borderColor: theme.colors.border,
-                          },
-                        ]}
-                      >
-                        <Feather
-                          name={filter.icon}
-                          size={13}
-                          color={theme.colors.primary}
-                        />
+                      <View style={styles.segmentItem}>
                         <Text
                           style={[
                             theme.typography.captionBold,
-                            { color: theme.colors.textSecondary, marginLeft: 5 },
+                            { color: theme.colors.textSecondary },
                           ]}
                         >
-                          {filter.label}
+                          {filter.label} ({filter.count})
                         </Text>
-                        <View
-                          style={[
-                            styles.countBubble,
-                            { backgroundColor: theme.colors.primarySoft },
-                          ]}
-                        >
-                          <Text
-                            style={[
-                              theme.typography.micro,
-                              { color: theme.colors.primary },
-                            ]}
-                          >
-                            {filter.count}
-                          </Text>
-                        </View>
                       </View>
                     )}
                   </Pressable>
                 );
               })}
             </View>
-          </FadeInView>
+          </View>
         ) : null}
       </SafeAreaView>
 
@@ -352,7 +322,7 @@ const styles = StyleSheet.create({
     top: 0,
     left: 0,
     right: 0,
-    height: 162,
+    height: 122,
   },
   centered: {
     maxWidth: 1060,
@@ -380,46 +350,27 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  filterRow: {
+  segmentedTrack: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
+    borderWidth: 1,
+    padding: 4,
+    gap: 4,
   },
-  filterPillWrap: {
+  segmentWrap: {
+    flex: 1,
+    borderRadius: 14,
     overflow: 'hidden',
   },
-  filterPill: {
-    flexDirection: 'row',
+  segmentItem: {
+    minHeight: 42,
+    borderRadius: 14,
     alignItems: 'center',
-    minHeight: 44,
-    paddingHorizontal: 12,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: 'transparent',
+    justifyContent: 'center',
   },
-  filterTextActive: {
+  segmentTextActive: {
     color: '#FFFFFF',
     fontSize: 13,
     fontWeight: '700',
-    marginLeft: 5,
-  },
-  countBubbleActive: {
-    backgroundColor: 'rgba(255, 255, 255, 0.25)',
-    paddingHorizontal: 7,
-    paddingVertical: 1,
-    borderRadius: 999,
-    marginLeft: 6,
-  },
-  countBubbleTextActive: {
-    color: '#FFFFFF',
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  countBubble: {
-    paddingHorizontal: 7,
-    paddingVertical: 1,
-    borderRadius: 999,
-    marginLeft: 6,
   },
   bodyFlex: {
     flex: 1,
