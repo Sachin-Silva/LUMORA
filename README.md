@@ -34,15 +34,15 @@ LUMORA is a cross-platform React Native (Expo SDK 58 + TypeScript) book discover
 | :---: | :---: | :---: |
 | <img src="docs/screenshots/login.png" alt="Login Light" width="230" /> | <img src="docs/screenshots/register.png" alt="Create Account" width="230" /> | <img src="docs/screenshots/login-dark.png" alt="Login Dark Mode" width="230" /> |
 
-### Discovery, Reading List & Profile
+### Discovery, Details, Reading List & Profile
 
-| Discover (Fiction & Top Pick) | Genre Filtering (Mystery) | Favourites (Reading List) |
+| Discover (Fiction & Top Pick) | Genre Filtering (Mystery) | Book Details |
 | :---: | :---: | :---: |
-| <img src="docs/screenshots/home.jpg" alt="Discover Home" width="230" /> | <img src="docs/screenshots/home-mystery.jpg" alt="Mystery Genre Filter" width="230" /> | <img src="docs/screenshots/favourites.jpg" alt="Favourites Reading List" width="230" /> |
+| <img src="docs/screenshots/home.jpg" alt="Discover Home" width="230" /> | <img src="docs/screenshots/home-mystery.jpg" alt="Mystery Genre Filter" width="230" /> | <img src="docs/screenshots/details.jpg" alt="Book Details" width="230" /> |
 
-| Favourites (Notes & Photo Filter) | Profile & Inline Edit |
-| :---: | :---: |
-| <img src="docs/screenshots/favourites-notes.png" alt="Favourites Filtered by Notes" width="230" /> | <img src="docs/screenshots/profile.jpg" alt="Profile and Edit Drawer" width="230" /> |
+| Favourites (Reading List) | Personal Notes & Photo Filter | Profile & Inline Edit |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/favourites.jpg" alt="Favourites Reading List" width="230" /> | <img src="docs/screenshots/favourites-notes.png" alt="Favourites Filtered by Notes and Photos" width="230" /> | <img src="docs/screenshots/profile.jpg" alt="Profile and Edit Drawer" width="230" /> |
 
 ---
 
