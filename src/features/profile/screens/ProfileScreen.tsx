@@ -12,6 +12,11 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+} from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { z } from 'zod';
@@ -19,11 +24,9 @@ import { z } from 'zod';
 import { Button, type FeatherIconName } from '@/components/Button';
 import { FadeInView } from '@/components/FadeInView';
 import { Input } from '@/components/Input';
-import { LumoraLogo } from '@/components/LumoraLogo';
 import { logoutUser, updateUserProfile } from '@/features/auth/auth.slice';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { setPersistedThemeMode } from '@/theme/theme.slice';
-import type { ThemeMode } from '@/theme/tokens';
 import { useAppTheme } from '@/theme/useAppTheme';
 import { confirmAction } from '@/utils/confirm';
 
@@ -43,24 +46,125 @@ const editProfileSchema = z.object({
 
 type EditProfileValues = z.infer<typeof editProfileSchema>;
 
-const THEME_OPTIONS: { mode: ThemeMode; label: string; icon: FeatherIconName }[] = [
-  { mode: 'light', label: 'Light', icon: 'sun' },
-  { mode: 'dark', label: 'Dark', icon: 'moon' },
-  { mode: 'system', label: 'System', icon: 'smartphone' },
-];
+function getReaderMilestone(savedCount: number, journalCount: number) {
+  const score = savedCount + journalCount;
+  if (score >= 12) {
+    return {
+      title: 'Literary Archivist',
+      subtitle: 'Your reading journal is thriving!',
+      progress: 1,
+      icon: 'award' as FeatherIconName,
+    };
+  }
+  if (score >= 6) {
+    return {
+      title: 'Book Curator',
+      subtitle: `${12 - score} more saved books or notes to reach Archivist`,
+      progress: score / 12,
+      icon: 'star' as FeatherIconName,
+    };
+  }
+  if (score >= 2) {
+    return {
+      title: 'Avid Reader',
+      subtitle: `${6 - score} more books or notes to reach Book Curator`,
+      progress: score / 6,
+      icon: 'bookmark' as FeatherIconName,
+    };
+  }
+  return {
+    title: 'Curious Explorer',
+    subtitle: 'Save books and add reading notes to grow your shelf',
+    progress: Math.max(0.14, score / 2),
+    icon: 'compass' as FeatherIconName,
+  };
+}
 
-function ActionRow({
+function FloatingStatCard({
+  icon,
+  label,
+  value,
+  tintColor,
+  tintBg,
+  onPress,
+}: {
+  icon: FeatherIconName;
+  label: string;
+  value: number;
+  tintColor: string;
+  tintBg: string;
+  onPress: () => void;
+}) {
+  const theme = useAppTheme();
+  const [hovered, setHovered] = useState(false);
+  const translateY = useSharedValue(0);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: translateY.value }],
+  }));
+
+  return (
+    <Animated.View style={[styles.statWrap, animatedStyle]}>
+      <Pressable
+        onPress={onPress}
+        onHoverIn={() => {
+          setHovered(true);
+          translateY.set(withSpring(-3, { damping: 14, stiffness: 320 }));
+        }}
+        onHoverOut={() => {
+          setHovered(false);
+          translateY.set(withSpring(0, { damping: 14, stiffness: 320 }));
+        }}
+        accessibilityRole="button"
+        accessibilityLabel={`${value} ${label}`}
+        style={[
+          styles.statCard,
+          hovered ? theme.shadows.glow : theme.shadows.card,
+          {
+            backgroundColor: theme.colors.surface,
+            borderColor: hovered ? theme.colors.primaryLight : theme.colors.border,
+            borderRadius: theme.radii.lg + 2,
+          },
+        ]}
+      >
+        <View style={[styles.statIconCircle, { backgroundColor: tintBg }]}>
+          <Feather name={icon} size={18} color={tintColor} />
+        </View>
+        <Text
+          style={[
+            theme.typography.title,
+            { color: theme.colors.text, marginTop: 8 },
+          ]}
+        >
+          {value}
+        </Text>
+        <Text
+          style={[
+            theme.typography.micro,
+            { color: theme.colors.textSecondary, marginTop: 2 },
+          ]}
+        >
+          {label}
+        </Text>
+      </Pressable>
+    </Animated.View>
+  );
+}
+
+function MenuRow({
   icon,
   title,
   subtitle,
   onPress,
   showDivider = false,
+  badge,
 }: {
   icon: FeatherIconName;
   title: string;
   subtitle: string;
-  onPress?: () => void;
+  onPress: () => void;
   showDivider?: boolean;
+  badge?: string;
 }) {
   const theme = useAppTheme();
   const [hovered, setHovered] = useState(false);
@@ -68,14 +172,11 @@ function ActionRow({
   return (
     <Pressable
       onPress={onPress}
-      disabled={!onPress}
-      onHoverIn={() => {
-        if (onPress) setHovered(true);
-      }}
+      onHoverIn={() => setHovered(true)}
       onHoverOut={() => setHovered(false)}
-      accessibilityRole={onPress ? 'button' : 'text'}
+      accessibilityRole="button"
       style={[
-        styles.actionRow,
+        styles.menuRow,
         showDivider && {
           borderBottomWidth: 1,
           borderBottomColor: theme.colors.border,
@@ -85,13 +186,21 @@ function ActionRow({
     >
       <View
         style={[
-          styles.actionIconBox,
-          { backgroundColor: theme.colors.primarySoft },
+          styles.menuIconBox,
+          {
+            backgroundColor: hovered
+              ? theme.colors.primary
+              : theme.colors.primarySoft,
+          },
         ]}
       >
-        <Feather name={icon} size={17} color={theme.colors.primary} />
+        <Feather
+          name={icon}
+          size={17}
+          color={hovered ? '#FFFFFF' : theme.colors.primary}
+        />
       </View>
-      <View style={styles.actionTextCol}>
+      <View style={styles.menuTextCol}>
         <Text
           style={[
             theme.typography.bodyMedium,
@@ -104,13 +213,23 @@ function ActionRow({
           {subtitle}
         </Text>
       </View>
-      {onPress ? (
-        <Feather
-          name="chevron-right"
-          size={18}
-          color={hovered ? theme.colors.primary : theme.colors.textMuted}
-        />
+      {badge ? (
+        <View
+          style={[
+            styles.menuBadge,
+            { backgroundColor: theme.colors.primarySoft },
+          ]}
+        >
+          <Text style={[theme.typography.micro, { color: theme.colors.primary }]}>
+            {badge}
+          </Text>
+        </View>
       ) : null}
+      <Feather
+        name="chevron-right"
+        size={18}
+        color={hovered ? theme.colors.primary : theme.colors.textMuted}
+      />
     </Pressable>
   );
 }
@@ -121,7 +240,6 @@ export function ProfileScreen() {
   const isWide = width > 740;
   const dispatch = useAppDispatch();
   const user = useAppSelector((state) => state.auth.user);
-  const themeMode = useAppSelector((state) => state.theme.mode);
   const favouriteItems = useAppSelector((state) => state.favourites.items);
   const favouriteOrder = useAppSelector((state) => state.favourites.order);
 
@@ -144,6 +262,8 @@ export function ProfileScreen() {
     ? (user.firstName?.trim()?.[0] || user.username.trim()?.[0] || 'L').toUpperCase()
     : 'L';
 
+  const milestone = getReaderMilestone(totalFavourites, totalNotes + totalPhotos);
+
   const {
     control,
     handleSubmit,
@@ -165,7 +285,7 @@ export function ProfileScreen() {
       lastName: user?.lastName ?? '',
       email: user?.email ?? '',
     });
-    setIsEditingProfile(true);
+    setIsEditingProfile((prev) => !prev);
   };
 
   const handleSaveProfile = async (values: EditProfileValues) => {
@@ -173,14 +293,14 @@ export function ProfileScreen() {
     try {
       await dispatch(updateUserProfile(values)).unwrap();
       setIsEditingProfile(false);
-      setSaveNotice('Profile updated successfully');
+      setSaveNotice('Profile updated');
     } finally {
       setSavingProfile(false);
     }
   };
 
-  const handleThemeChange = (mode: ThemeMode) => {
-    void dispatch(setPersistedThemeMode(mode));
+  const handleToggleTheme = () => {
+    void dispatch(setPersistedThemeMode(theme.isDark ? 'light' : 'dark'));
   };
 
   const handleLogout = () => {
@@ -196,33 +316,157 @@ export function ProfileScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: theme.colors.background }]}>
-      {/* Matching calm pastel sky-blue wave wash */}
-      <View style={styles.topBackdropWrap} pointerEvents="none">
-        <Svg width="100%" height="156" viewBox="0 0 420 156" preserveAspectRatio="none">
-          <Path
-            d="M0 0 H420 V106 C340 144, 240 94, 152 126 C88 148, 36 134, 0 116 Z"
-            fill={theme.isDark ? '#0E1C36' : '#E6F2FF'}
-          />
-        </Svg>
-      </View>
-
       <ScrollView
-        contentContainerStyle={[
-          styles.scrollContent,
-          isWide && styles.centered,
-          { paddingBottom: theme.spacing.xxxl },
-        ]}
+        contentContainerStyle={{ paddingBottom: theme.spacing.xxxl }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <SafeAreaView edges={['top']} style={{ paddingHorizontal: theme.spacing.md, gap: 18 }}>
-          {/* Minimal Airy Top Bar */}
-          <View style={styles.topBar}>
-            <Text style={[theme.typography.title, { color: theme.colors.text }]}>
-              Profile
-            </Text>
-            <LumoraLogo size={26} variant={theme.isDark ? 'white' : 'brand'} />
+        {/* Radiant Sky-Blue Gradient Hero Banner with Smooth Wave Cutout */}
+        <LinearGradient
+          colors={theme.colors.gradientHero}
+          start={{ x: 0.05, y: 0 }}
+          end={{ x: 0.95, y: 1 }}
+          style={styles.heroBanner}
+        >
+          <View style={styles.orbTopRight} pointerEvents="none" />
+          <View style={styles.orbBottomLeft} pointerEvents="none" />
+
+          <SafeAreaView
+            edges={['top']}
+            style={[styles.heroInner, isWide && styles.centered]}
+          >
+            {/* Top Bar inside Hero: Title + Quick Dark/Light & Edit Icons */}
+            <View style={styles.heroTopBar}>
+              <Text style={styles.heroBarTitle}>Profile</Text>
+
+              <View style={styles.heroBarActions}>
+                <Pressable
+                  onPress={handleToggleTheme}
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    theme.isDark ? 'Switch to light mode' : 'Switch to dark mode'
+                  }
+                  testID="profile-theme-toggle"
+                  style={[
+                    styles.glassIconBtn,
+                    {
+                      backgroundColor: theme.colors.glassBg,
+                      borderColor: theme.colors.glassBorder,
+                    },
+                  ]}
+                >
+                  <Feather
+                    name={theme.isDark ? 'sun' : 'moon'}
+                    size={18}
+                    color="#FFFFFF"
+                  />
+                </Pressable>
+
+                <Pressable
+                  onPress={handleOpenEdit}
+                  accessibilityRole="button"
+                  accessibilityLabel={isEditingProfile ? 'Close edit profile' : 'Edit profile'}
+                  testID="edit-profile-toggle"
+                  style={[
+                    styles.glassIconBtn,
+                    {
+                      backgroundColor: isEditingProfile
+                        ? '#FFFFFF'
+                        : theme.colors.glassBg,
+                      borderColor: theme.colors.glassBorder,
+                    },
+                  ]}
+                >
+                  <Feather
+                    name={isEditingProfile ? 'x' : 'edit-2'}
+                    size={17}
+                    color={isEditingProfile ? theme.colors.primary : '#FFFFFF'}
+                  />
+                </Pressable>
+              </View>
+            </View>
+
+            {/* Centered Single First-Letter Avatar + Name & Handle */}
+            <FadeInView offsetY={10} style={styles.avatarCenter}>
+              <View style={styles.avatarHalo}>
+                <View style={styles.avatarWhiteCircle}>
+                  <Text style={styles.avatarLetter}>{firstLetter}</Text>
+                </View>
+              </View>
+
+              <Text style={styles.heroName}>{fullName}</Text>
+
+              <View style={styles.handleRow}>
+                {user?.username ? (
+                  <View
+                    style={[
+                      styles.glassHandlePill,
+                      {
+                        backgroundColor: theme.colors.glassBg,
+                        borderColor: theme.colors.glassBorder,
+                      },
+                    ]}
+                  >
+                    <Text style={styles.handleText}>@{user.username}</Text>
+                  </View>
+                ) : null}
+                {user?.email ? (
+                  <Text numberOfLines={1} style={styles.emailText}>
+                    {user.email}
+                  </Text>
+                ) : null}
+              </View>
+            </FadeInView>
+          </SafeAreaView>
+
+          {/* Soft Organic Curved Wave Bottom */}
+          <View style={styles.heroWaveWrap} pointerEvents="none">
+            <Svg width="100%" height="44" viewBox="0 0 375 44" preserveAspectRatio="none">
+              <Path
+                d="M0 18 C 90 42, 285 42, 375 18 L 375 44 L 0 44 Z"
+                fill={theme.colors.background}
+              />
+            </Svg>
           </View>
+        </LinearGradient>
+
+        {/* Main Content Body */}
+        <View
+          style={[
+            styles.bodyWrap,
+            isWide && styles.centered,
+            { paddingHorizontal: theme.spacing.md, gap: 16 },
+          ]}
+        >
+          {/* Floating Vibrant 3-Metric Row Overlapping Wave */}
+          <FadeInView delay={40}>
+            <View style={styles.statsRow}>
+              <FloatingStatCard
+                icon="bookmark"
+                label="Saved"
+                value={totalFavourites}
+                tintColor="#2563EB"
+                tintBg={theme.isDark ? '#12294D' : '#DBEAFE'}
+                onPress={() => router.push('/(tabs)/favourites')}
+              />
+              <FloatingStatCard
+                icon="edit-3"
+                label="Notes"
+                value={totalNotes}
+                tintColor="#0284C7"
+                tintBg={theme.isDark ? '#0D2F45' : '#E0F2FE'}
+                onPress={() => router.push('/(tabs)/favourites')}
+              />
+              <FloatingStatCard
+                icon="camera"
+                label="Photos"
+                value={totalPhotos}
+                tintColor="#4F46E5"
+                tintBg={theme.isDark ? '#1E1E4A' : '#E0E7FF'}
+                onPress={() => router.push('/(tabs)/favourites')}
+              />
+            </View>
+          </FadeInView>
 
           {saveNotice ? (
             <FadeInView delay={20}>
@@ -247,7 +491,7 @@ export function ProfileScreen() {
                 </Text>
                 <Pressable
                   onPress={() => setSaveNotice(null)}
-                  accessibilityLabel="Dismiss update notice"
+                  accessibilityLabel="Dismiss notice"
                   hitSlop={10}
                 >
                   <Feather name="x" size={16} color={theme.colors.success} />
@@ -256,220 +500,124 @@ export function ProfileScreen() {
             </FadeInView>
           ) : null}
 
-          {/* Unified Reader Identity + Reading Metrics Card */}
-          <FadeInView delay={30}>
-            <View
-              style={[
-                styles.identityCard,
-                theme.shadows.card,
-                {
-                  backgroundColor: theme.colors.surface,
-                  borderColor: theme.colors.border,
-                  borderRadius: theme.radii.xl,
-                },
-              ]}
-            >
-              <View style={styles.identityTop}>
-                {/* Crisp Single First-Letter Gradient Avatar */}
-                <LinearGradient
-                  colors={theme.colors.gradientButton}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={[styles.avatarCircle, theme.shadows.glow]}
-                >
-                  <Text style={styles.avatarLetter}>{firstLetter}</Text>
-                </LinearGradient>
-
-                <View style={styles.identityInfo}>
-                  <Text
-                    numberOfLines={1}
-                    style={[theme.typography.title, { color: theme.colors.text }]}
+          {/* Inline Edit Profile Card (toggled smoothly) */}
+          {isEditingProfile ? (
+            <FadeInView delay={30}>
+              <View
+                style={[
+                  styles.card,
+                  theme.shadows.card,
+                  {
+                    backgroundColor: theme.colors.surface,
+                    borderColor: theme.colors.primaryLight,
+                    borderRadius: theme.radii.xl,
+                    padding: theme.spacing.lg,
+                  },
+                ]}
+              >
+                <View style={styles.editHeaderRow}>
+                  <View
+                    style={[
+                      styles.menuIconBox,
+                      { backgroundColor: theme.colors.primarySoft },
+                    ]}
                   >
-                    {fullName}
-                  </Text>
-                  {user?.username ? (
-                    <View
-                      style={[
-                        styles.handlePill,
-                        { backgroundColor: theme.colors.primarySoft },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          theme.typography.micro,
-                          { color: theme.colors.primary },
-                        ]}
-                      >
-                        @{user.username}
-                      </Text>
-                    </View>
-                  ) : null}
-                  {user?.email ? (
-                    <Text
-                      numberOfLines={1}
-                      style={[
-                        theme.typography.caption,
-                        { color: theme.colors.textSecondary, marginTop: 4 },
-                      ]}
-                    >
-                      {user.email}
-                    </Text>
-                  ) : null}
-                </View>
-
-                <Pressable
-                  onPress={() =>
-                    isEditingProfile ? setIsEditingProfile(false) : handleOpenEdit()
-                  }
-                  accessibilityRole="button"
-                  accessibilityLabel={isEditingProfile ? 'Close edit profile' : 'Edit profile'}
-                  testID="edit-profile-toggle"
-                  style={[
-                    styles.editIconBtn,
-                    {
-                      backgroundColor: isEditingProfile
-                        ? theme.colors.primary
-                        : theme.colors.primarySoft,
-                    },
-                  ]}
-                >
-                  <Feather
-                    name={isEditingProfile ? 'x' : 'edit-2'}
-                    size={17}
-                    color={isEditingProfile ? '#FFFFFF' : theme.colors.primary}
-                  />
-                </Pressable>
-              </View>
-
-              {/* Inline Edit Profile Form */}
-              {isEditingProfile ? (
-                <View
-                  style={[
-                    styles.editSection,
-                    {
-                      borderTopColor: theme.colors.border,
-                      backgroundColor: theme.colors.background,
-                    },
-                  ]}
-                >
+                    <Feather name="edit-2" size={16} color={theme.colors.primary} />
+                  </View>
                   <Text
                     style={[
-                      theme.typography.subheading,
-                      { color: theme.colors.text, marginBottom: 12 },
+                      theme.typography.heading,
+                      { color: theme.colors.text, marginLeft: 10 },
                     ]}
                   >
                     Edit Profile
                   </Text>
+                </View>
 
-                  <View style={{ gap: 12 }}>
-                    <View style={styles.nameRow}>
-                      <View style={styles.flex}>
-                        <Controller
-                          control={control}
-                          name="firstName"
-                          render={({ field: { onChange, onBlur, value } }) => (
-                            <Input
-                              compact
-                              label="First Name"
-                              placeholder="First name"
-                              value={value}
-                              onBlur={onBlur}
-                              onChangeText={onChange}
-                              error={errors.firstName?.message}
-                            />
-                          )}
-                        />
-                      </View>
-                      <View style={styles.flex}>
-                        <Controller
-                          control={control}
-                          name="lastName"
-                          render={({ field: { onChange, onBlur, value } }) => (
-                            <Input
-                              compact
-                              label="Last Name"
-                              placeholder="Last name"
-                              value={value}
-                              onBlur={onBlur}
-                              onChangeText={onChange}
-                              error={errors.lastName?.message}
-                            />
-                          )}
-                        />
-                      </View>
-                    </View>
-
-                    <Controller
-                      control={control}
-                      name="email"
-                      render={({ field: { onChange, onBlur, value } }) => (
-                        <Input
-                          compact
-                          label="Email Address"
-                          leftIcon="mail"
-                          placeholder="you@example.com"
-                          keyboardType="email-address"
-                          autoCapitalize="none"
-                          autoCorrect={false}
-                          value={value}
-                          onBlur={onBlur}
-                          onChangeText={onChange}
-                          error={errors.email?.message}
-                        />
-                      )}
-                    />
-
-                    <View style={styles.editBtnRow}>
-                      <Button
-                        label="Cancel"
-                        variant="outline"
-                        onPress={() => setIsEditingProfile(false)}
-                        style={styles.flex}
+                <View style={{ gap: 12, marginTop: 14 }}>
+                  <View style={styles.nameRow}>
+                    <View style={styles.flex}>
+                      <Controller
+                        control={control}
+                        name="firstName"
+                        render={({ field: { onChange, onBlur, value } }) => (
+                          <Input
+                            compact
+                            label="First Name"
+                            placeholder="First name"
+                            value={value}
+                            onBlur={onBlur}
+                            onChangeText={onChange}
+                            error={errors.firstName?.message}
+                          />
+                        )}
                       />
-                      <Button
-                        label="Save Changes"
-                        icon="check"
-                        loading={savingProfile}
-                        onPress={handleSubmit(handleSaveProfile)}
-                        style={styles.flex}
-                        testID="save-profile-button"
+                    </View>
+                    <View style={styles.flex}>
+                      <Controller
+                        control={control}
+                        name="lastName"
+                        render={({ field: { onChange, onBlur, value } }) => (
+                          <Input
+                            compact
+                            label="Last Name"
+                            placeholder="Last name"
+                            value={value}
+                            onBlur={onBlur}
+                            onChangeText={onChange}
+                            error={errors.lastName?.message}
+                          />
+                        )}
                       />
                     </View>
                   </View>
+
+                  <Controller
+                    control={control}
+                    name="email"
+                    render={({ field: { onChange, onBlur, value } }) => (
+                      <Input
+                        compact
+                        label="Email Address"
+                        leftIcon="mail"
+                        placeholder="you@example.com"
+                        keyboardType="email-address"
+                        autoCapitalize="none"
+                        autoCorrect={false}
+                        value={value}
+                        onBlur={onBlur}
+                        onChangeText={onChange}
+                        error={errors.email?.message}
+                      />
+                    )}
+                  />
+
+                  <View style={styles.editBtnRow}>
+                    <Button
+                      label="Cancel"
+                      variant="outline"
+                      onPress={() => setIsEditingProfile(false)}
+                      style={styles.flex}
+                    />
+                    <Button
+                      label="Save Changes"
+                      icon="check"
+                      loading={savingProfile}
+                      onPress={handleSubmit(handleSaveProfile)}
+                      style={styles.flex}
+                      testID="save-profile-button"
+                    />
+                  </View>
                 </View>
-              ) : null}
+              </View>
+            </FadeInView>
+          ) : null}
 
-              {/* Integrated 3-Metric Strip */}
-              <Pressable
-                onPress={() => router.push('/(tabs)/favourites')}
-                accessibilityRole="button"
-                accessibilityLabel="View reading list summary"
-                style={[
-                  styles.metricsStrip,
-                  {
-                    backgroundColor: theme.colors.surfaceElevated,
-                    borderTopColor: theme.colors.border,
-                  },
-                ]}
-              >
-                <MetricColumn icon="bookmark" label="Saved" value={totalFavourites} />
-                <View
-                  style={[styles.metricDivider, { backgroundColor: theme.colors.border }]}
-                />
-                <MetricColumn icon="file-text" label="Notes" value={totalNotes} />
-                <View
-                  style={[styles.metricDivider, { backgroundColor: theme.colors.border }]}
-                />
-                <MetricColumn icon="camera" label="Photos" value={totalPhotos} />
-              </Pressable>
-            </View>
-          </FadeInView>
-
-          {/* Appearance / Persisted Dark Mode Switcher */}
+          {/* Warm Reader Milestone Card */}
           <FadeInView delay={90}>
             <View
               style={[
-                styles.sectionCard,
+                styles.card,
                 theme.shadows.card,
                 {
                   backgroundColor: theme.colors.surface,
@@ -479,89 +627,67 @@ export function ProfileScreen() {
                 },
               ]}
             >
-              <View style={styles.sectionHeader}>
-                <View
-                  style={[
-                    styles.actionIconBox,
-                    { backgroundColor: theme.colors.primarySoft },
-                  ]}
+              <View style={styles.milestoneRow}>
+                <LinearGradient
+                  colors={theme.colors.gradientButton}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={styles.milestoneBadge}
                 >
-                  <Feather
-                    name={theme.isDark ? 'moon' : 'sun'}
-                    size={17}
-                    color={theme.colors.primary}
-                  />
-                </View>
-                <View style={{ marginLeft: 12, flex: 1 }}>
-                  <Text style={[theme.typography.subheading, { color: theme.colors.text }]}>
-                    Appearance
+                  <Feather name={milestone.icon} size={20} color="#FFFFFF" />
+                </LinearGradient>
+                <View style={{ marginLeft: 14, flex: 1 }}>
+                  <Text
+                    style={[
+                      theme.typography.micro,
+                      { color: theme.colors.primary, letterSpacing: 0.8 },
+                    ]}
+                  >
+                    READER STATUS
                   </Text>
-                  <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
-                    Choose Light, Dark, or match your device
+                  <Text
+                    style={[
+                      theme.typography.heading,
+                      { color: theme.colors.text, marginTop: 1 },
+                    ]}
+                  >
+                    {milestone.title}
+                  </Text>
+                  <Text
+                    style={[
+                      theme.typography.caption,
+                      { color: theme.colors.textSecondary, marginTop: 2 },
+                    ]}
+                  >
+                    {milestone.subtitle}
                   </Text>
                 </View>
               </View>
 
               <View
                 style={[
-                  styles.segmentedTrack,
-                  {
-                    backgroundColor: theme.colors.surfaceElevated,
-                    borderRadius: theme.radii.md + 2,
-                    marginTop: theme.spacing.md,
-                  },
+                  styles.progressTrack,
+                  { backgroundColor: theme.colors.surfaceElevated },
                 ]}
               >
-                {THEME_OPTIONS.map((opt) => {
-                  const active = themeMode === opt.mode;
-                  return (
-                    <Pressable
-                      key={opt.mode}
-                      onPress={() => handleThemeChange(opt.mode)}
-                      accessibilityRole="radio"
-                      accessibilityState={{ checked: active }}
-                      testID={`theme-option-${opt.mode}`}
-                      style={styles.segmentWrap}
-                    >
-                      {active ? (
-                        <LinearGradient
-                          colors={theme.colors.gradientButton}
-                          start={{ x: 0, y: 0 }}
-                          end={{ x: 1, y: 1 }}
-                          style={[styles.segmentBtn, theme.shadows.subtle]}
-                        >
-                          <Feather name={opt.icon} size={15} color="#FFFFFF" />
-                          <Text style={styles.segmentLabelActive}>{opt.label}</Text>
-                        </LinearGradient>
-                      ) : (
-                        <View style={styles.segmentBtn}>
-                          <Feather
-                            name={opt.icon}
-                            size={15}
-                            color={theme.colors.textSecondary}
-                          />
-                          <Text
-                            style={[
-                              theme.typography.captionBold,
-                              { color: theme.colors.textSecondary, marginLeft: 6 },
-                            ]}
-                          >
-                            {opt.label}
-                          </Text>
-                        </View>
-                      )}
-                    </Pressable>
-                  );
-                })}
+                <LinearGradient
+                  colors={theme.colors.gradientButton}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                  style={[
+                    styles.progressFill,
+                    { width: `${Math.round(milestone.progress * 100)}%` },
+                  ]}
+                />
               </View>
             </View>
           </FadeInView>
 
-          {/* Clean Quick Shortcuts & Account Actions Card */}
+          {/* Clean Interactive Menu Card */}
           <FadeInView delay={140}>
             <View
               style={[
-                styles.actionsCard,
+                styles.menuCard,
                 theme.shadows.subtle,
                 {
                   backgroundColor: theme.colors.surface,
@@ -570,37 +696,32 @@ export function ProfileScreen() {
                 },
               ]}
             >
-              <ActionRow
+              <MenuRow
                 icon="edit-2"
                 title="Edit Profile"
-                subtitle="Update your display name and email"
+                subtitle="Update your name and email address"
                 onPress={handleOpenEdit}
                 showDivider
               />
-              <ActionRow
+              <MenuRow
                 icon="bookmark"
                 title="My Reading List"
-                subtitle={`${totalFavourites} saved · ${totalNotes} notes · ${totalPhotos} photos`}
+                subtitle="View saved books, notes & photos"
+                badge={totalFavourites > 0 ? String(totalFavourites) : undefined}
                 onPress={() => router.push('/(tabs)/favourites')}
                 showDivider
               />
-              <ActionRow
+              <MenuRow
                 icon="compass"
-                title="Discover Books"
-                subtitle="Browse Open Library genres & search"
+                title="Explore Books"
+                subtitle="Discover new genres and authors"
                 onPress={() => router.push('/(tabs)')}
-                showDivider
-              />
-              <ActionRow
-                icon="book-open"
-                title="About LUMORA"
-                subtitle="Version 1.0.0 · Powered by Open Library"
               />
             </View>
           </FadeInView>
 
           {/* Sign Out */}
-          <FadeInView delay={190}>
+          <FadeInView delay={180}>
             <Button
               label="Sign Out"
               icon="log-out"
@@ -610,44 +731,8 @@ export function ProfileScreen() {
               testID="profile-logout-button"
             />
           </FadeInView>
-        </SafeAreaView>
+        </View>
       </ScrollView>
-    </View>
-  );
-}
-
-function MetricColumn({
-  icon,
-  label,
-  value,
-}: {
-  icon: FeatherIconName;
-  label: string;
-  value: number;
-}) {
-  const theme = useAppTheme();
-
-  return (
-    <View style={styles.metricCol}>
-      <View style={styles.metricValueRow}>
-        <Feather name={icon} size={14} color={theme.colors.primary} />
-        <Text
-          style={[
-            theme.typography.heading,
-            { color: theme.colors.text, marginLeft: 6 },
-          ]}
-        >
-          {value}
-        </Text>
-      </View>
-      <Text
-        style={[
-          theme.typography.micro,
-          { color: theme.colors.textSecondary, marginTop: 2 },
-        ]}
-      >
-        {label}
-      </Text>
     </View>
   );
 }
@@ -658,28 +743,152 @@ const styles = StyleSheet.create({
   },
   screen: {
     flex: 1,
-    position: 'relative',
-  },
-  topBackdropWrap: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 156,
-  },
-  scrollContent: {
-    flexGrow: 1,
-    paddingTop: 14,
   },
   centered: {
     maxWidth: 740,
     width: '100%',
     alignSelf: 'center',
   },
-  topBar: {
+  heroBanner: {
+    paddingBottom: 72,
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  orbTopRight: {
+    position: 'absolute',
+    width: 220,
+    height: 220,
+    borderRadius: 110,
+    backgroundColor: 'rgba(255, 255, 255, 0.14)',
+    top: -80,
+    right: -50,
+  },
+  orbBottomLeft: {
+    position: 'absolute',
+    width: 150,
+    height: 150,
+    borderRadius: 75,
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    bottom: 10,
+    left: -45,
+  },
+  heroInner: {
+    paddingHorizontal: 18,
+    paddingTop: 10,
+  },
+  heroTopBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+  },
+  heroBarTitle: {
+    color: '#FFFFFF',
+    fontSize: 22,
+    fontWeight: '700',
+    letterSpacing: -0.3,
+  },
+  heroBarActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  glassIconBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarCenter: {
+    alignItems: 'center',
+    marginTop: 14,
+  },
+  avatarHalo: {
+    width: 92,
+    height: 92,
+    borderRadius: 46,
+    backgroundColor: 'rgba(255, 255, 255, 0.22)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarWhiteCircle: {
+    width: 78,
+    height: 78,
+    borderRadius: 39,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.18,
+    shadowRadius: 12,
+    elevation: 6,
+  },
+  avatarLetter: {
+    color: '#2563EB',
+    fontSize: 34,
+    fontWeight: '800',
+  },
+  heroName: {
+    color: '#FFFFFF',
+    fontSize: 24,
+    fontWeight: '800',
+    letterSpacing: -0.4,
+    marginTop: 12,
+  },
+  handleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: 8,
+    marginTop: 6,
+  },
+  glassHandlePill: {
+    paddingHorizontal: 11,
+    paddingVertical: 4,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  handleText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  emailText: {
+    color: 'rgba(255, 255, 255, 0.88)',
+    fontSize: 13,
+  },
+  heroWaveWrap: {
+    position: 'absolute',
+    bottom: -1,
+    left: 0,
+    right: 0,
+    height: 44,
+  },
+  bodyWrap: {
+    marginTop: -44,
+  },
+  statsRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  statWrap: {
+    flex: 1,
+  },
+  statCard: {
+    borderWidth: 1.5,
+    alignItems: 'center',
+    paddingVertical: 14,
+    paddingHorizontal: 8,
+  },
+  statIconCircle: {
+    width: 40,
+    height: 40,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   noticeBanner: {
     flexDirection: 'row',
@@ -688,49 +897,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 11,
   },
-  identityCard: {
+  card: {
     borderWidth: 1,
-    overflow: 'hidden',
   },
-  identityTop: {
+  editHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 20,
-  },
-  avatarCircle: {
-    width: 68,
-    height: 68,
-    borderRadius: 34,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarLetter: {
-    color: '#FFFFFF',
-    fontSize: 28,
-    fontWeight: '800',
-  },
-  identityInfo: {
-    flex: 1,
-    marginLeft: 16,
-    marginRight: 8,
-    alignItems: 'flex-start',
-  },
-  handlePill: {
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-    borderRadius: 999,
-    marginTop: 4,
-  },
-  editIconBtn: {
-    width: 46,
-    height: 46,
-    borderRadius: 15,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  editSection: {
-    borderTopWidth: 1,
-    padding: 18,
   },
   nameRow: {
     flexDirection: 'row',
@@ -741,76 +913,54 @@ const styles = StyleSheet.create({
     gap: 10,
     marginTop: 4,
   },
-  metricsStrip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderTopWidth: 1,
-    paddingVertical: 14,
-  },
-  metricCol: {
-    flex: 1,
-    alignItems: 'center',
-  },
-  metricValueRow: {
+  milestoneRow: {
     flexDirection: 'row',
     alignItems: 'center',
   },
-  metricDivider: {
-    width: 1,
-    height: 26,
-  },
-  sectionCard: {
-    borderWidth: 1,
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  segmentedTrack: {
-    flexDirection: 'row',
-    padding: 4,
-    gap: 4,
-  },
-  segmentWrap: {
-    flex: 1,
-    borderRadius: 12,
-    overflow: 'hidden',
-  },
-  segmentBtn: {
-    minHeight: 46,
-    borderRadius: 12,
-    flexDirection: 'row',
+  milestoneBadge: {
+    width: 48,
+    height: 48,
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 8,
   },
-  segmentLabelActive: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: '700',
-    marginLeft: 6,
+  progressTrack: {
+    height: 8,
+    borderRadius: 999,
+    marginTop: 14,
+    overflow: 'hidden',
   },
-  actionsCard: {
+  progressFill: {
+    height: '100%',
+    borderRadius: 999,
+  },
+  menuCard: {
     borderWidth: 1,
     overflow: 'hidden',
   },
-  actionRow: {
+  menuRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: 62,
+    minHeight: 64,
     paddingHorizontal: 16,
     paddingVertical: 12,
   },
-  actionIconBox: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
+  menuIconBox: {
+    width: 40,
+    height: 40,
+    borderRadius: 13,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  actionTextCol: {
+  menuTextCol: {
     flex: 1,
     marginLeft: 12,
+    marginRight: 8,
+  },
+  menuBadge: {
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    borderRadius: 999,
     marginRight: 8,
   },
 });
