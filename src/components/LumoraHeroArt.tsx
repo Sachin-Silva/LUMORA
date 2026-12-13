@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useId } from 'react';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -29,6 +29,12 @@ export function LumoraHeroArt({
   size = 104,
   isDark = false,
 }: LumoraHeroArtProps) {
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const auraId = `bookAura-${uid}`;
+  const tileId = `badgeTile-${uid}`;
+  const pageRightId = `pageRight-${uid}`;
+  const ribbonId = `ribbonGrad-${uid}`;
+
   const floatY = useSharedValue(0);
 
   useEffect(() => {
@@ -51,7 +57,7 @@ export function LumoraHeroArt({
     <Animated.View style={animatedStyle}>
       <Svg width={size} height={size} viewBox="0 0 120 120" fill="none">
         <Defs>
-          <RadialGradient id="bookAura" cx="50%" cy="50%" r="50%">
+          <RadialGradient id={auraId} cx="50%" cy="50%" r="50%">
             <Stop
               offset="0%"
               stopColor="#38BDF8"
@@ -60,25 +66,25 @@ export function LumoraHeroArt({
             <Stop offset="100%" stopColor="#38BDF8" stopOpacity="0" />
           </RadialGradient>
 
-          <LinearGradient id="badgeTile" x1="18" y1="16" x2="102" y2="104" gradientUnits="userSpaceOnUse">
+          <LinearGradient id={tileId} x1="18" y1="16" x2="102" y2="104" gradientUnits="userSpaceOnUse">
             <Stop offset="0%" stopColor="#38BDF8" />
             <Stop offset="55%" stopColor="#2563EB" />
             <Stop offset="100%" stopColor="#1D4ED8" />
           </LinearGradient>
 
-          <LinearGradient id="pageRight" x1="60" y1="42" x2="90" y2="86" gradientUnits="userSpaceOnUse">
+          <LinearGradient id={pageRightId} x1="60" y1="42" x2="90" y2="86" gradientUnits="userSpaceOnUse">
             <Stop offset="0%" stopColor="#FFFFFF" />
             <Stop offset="100%" stopColor="#DBEAFE" />
           </LinearGradient>
 
-          <LinearGradient id="ribbonGrad" x1="72" y1="36" x2="80" y2="62" gradientUnits="userSpaceOnUse">
+          <LinearGradient id={ribbonId} x1="72" y1="36" x2="80" y2="62" gradientUnits="userSpaceOnUse">
             <Stop offset="0%" stopColor="#BAE6FD" />
             <Stop offset="100%" stopColor="#38BDF8" />
           </LinearGradient>
         </Defs>
 
         {/* Soft sky-blue ambient halo */}
-        <Circle cx="60" cy="60" r="54" fill="url(#bookAura)" />
+        <Circle cx="60" cy="60" r="54" fill={`url(#${auraId})`} />
 
         {/* Dimensional rounded emblem tile */}
         <Rect
@@ -87,7 +93,7 @@ export function LumoraHeroArt({
           width="76"
           height="76"
           rx="26"
-          fill="url(#badgeTile)"
+          fill={`url(#${tileId})`}
         />
 
         {/* Subtle inner glass highlight top-left */}
@@ -106,13 +112,13 @@ export function LumoraHeroArt({
         {/* Open Book — Right Page */}
         <Path
           d="M61.5 52 C68.5 46.5 77.5 45.2 84.2 46.8 C85.2 47 86 47.9 86 49 V72.2 C86 73.5 84.8 74.5 83.5 74.2 C76.8 72.8 68.5 74.6 61.8 80.2 C61.6 80.4 61.5 80.2 61.5 79.9 V52 Z"
-          fill="url(#pageRight)"
+          fill={`url(#${pageRightId})`}
         />
 
         {/* Subtle bookmark ribbon tucked into right page */}
         <Path
           d="M72 45.6 V58.5 L75.5 55.6 L79 58.5 V46.4 C76.7 45.9 74.3 45.6 72 45.6 Z"
-          fill="url(#ribbonGrad)"
+          fill={`url(#${ribbonId})`}
         />
 
         {/* Luminous north-star above the open pages */}

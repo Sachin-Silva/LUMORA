@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 
 interface LumoraLogoProps {
@@ -10,15 +11,17 @@ interface LumoraLogoProps {
  * a luminous four-point star representing discovery and reading notes.
  */
 export function LumoraLogo({ size = 60, variant = 'white' }: LumoraLogoProps) {
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const gradId = `lumoraGrad-${uid}`;
   const isWhite = variant === 'white';
-  const mainFill = isWhite ? '#FFFFFF' : 'url(#lumoraGrad)';
+  const mainFill = isWhite ? '#FFFFFF' : `url(#${gradId})`;
   const accentFill = isWhite ? 'rgba(255, 255, 255, 0.72)' : '#38BDF8';
   const softFill = isWhite ? 'rgba(255, 255, 255, 0.32)' : 'rgba(37, 99, 235, 0.16)';
 
   return (
     <Svg width={size} height={size} viewBox="0 0 64 64" fill="none">
       <Defs>
-        <LinearGradient id="lumoraGrad" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+        <LinearGradient id={gradId} x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
           <Stop offset="0" stopColor="#38BDF8" />
           <Stop offset="1" stopColor="#2563EB" />
         </LinearGradient>
