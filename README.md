@@ -1,56 +1,121 @@
-# Welcome to your Expo app 👋
+# LUMORA — Book Discovery & Reading Notes App
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+**IN3210 Mobile Applications Development · Assignment 2**
 
-## Get started
+LUMORA is a cross-platform React Native (Expo SDK 58 + TypeScript) book discovery application built for index digits **`96`**:
 
-1. Install dependencies
+- **Last digit (`6`) — Domain: Books & Reading** — Discover books by subject or search query, inspect full book metadata, and curate a persistent reading list powered by the [Open Library API](https://openlibrary.org/developers/api).
+- **2nd-last digit (`9`) — Twist: Personal Notes & Photos** — Attach a personal reading note and a camera or gallery photo to any favourited book. Notes and photos persist across app restarts, appear on the Details screen (with indicator previews on Favourites cards), support editing and removal, and handle Camera/Photo Library permission denials cleanly.
 
-   ```bash
-   npm install
-   ```
+---
 
-2. Start the app
+## Features Overview
 
-   ```bash
-   npx expo start
-   ```
+### Core Features
+- **Authentication & Validation (`DummyJSON`)**: Login and simulated Registration (`POST /auth/login`, `GET /auth/me`, `POST /users/add`) validated via `react-hook-form` + `zod`. Auth tokens are stored strictly in device Keychain/Keystore using `expo-secure-store` (never AsyncStorage). Logout wipes the secure session cleanly.
+- **Typed Navigation (`Expo Router`)**: Separate `(auth)` stack and protected authenticated `(tabs)` + `book/[id]` stack using `Stack.Protected`. Bottom tabs include **Discover**, **Favourites** (with live count badge), and **Profile**. Book Details receives only a typed `id` route parameter and fetches its own full Open Library record.
+- **Open Library Discovery**: Browse curated genres (Fiction, Sci-Fi, Mystery, Fantasy, History, Philosophy) or search titles/authors with loading skeletons, error state with Retry, pull-to-refresh, and clear empty states.
+- **Persistent Reading List**: Add/remove favourites from Home, Details, or Favourites. Persisted across app restarts via `AsyncStorage` + Redux Toolkit listener middleware.
+- **Personal Notes & Photos (Twist)**: Attach, edit, or delete written notes (up to 500 characters, Zod-validated) and photos captured from the camera or selected from the photo library (`expo-image-picker`). Photos are copied from temporary OS cache into permanent app document storage via `expo-file-system` (`Paths.document`) so they survive app restarts. Denied and permanently-denied permissions surface an inline warning with **Try Again** / **Open Settings** (`Linking.openSettings()`).
+- **Design System & Accessibility**: Centralized Light/Dark theme tokens (`src/theme/tokens.ts`), **100% Feather icons** (`@expo/vector-icons/Feather`), responsive container sizing, and `≥ 48dp` touch targets across all controls.
 
-In the output, you'll find options to open the app in a
+### Bonus Features Implemented
+1. **Persisted Dark Mode Toggle**: Light / Dark / System selector in Profile, persisted across restarts in `AsyncStorage`.
+2. **Reanimated Spring Favourite Interaction**: Smooth spring-scale heart animation built with `react-native-reanimated` (`AnimatedHeartButton`).
+3. **React Native Testing Library Component Tests**: Component tests for `BookCard` and `PersonalNoteSection` in addition to 4 Jest unit test suites (21 passing tests total).
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+---
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+## Screenshots
 
-## Get a fresh project
+> Add your screenshots to `docs/screenshots/` using the filenames below before submission.
 
-When you're ready, run:
+| Login | Home (Discover) | Book Details |
+| :---: | :---: | :---: |
+| ![Login](docs/screenshots/login.png) | ![Home](docs/screenshots/home.png) | ![Details](docs/screenshots/details.png) |
+
+| Favourites (Reading List) | Personal Notes & Photos (Twist) | Dark Mode & Profile |
+| :---: | :---: | :---: |
+| ![Favourites](docs/screenshots/favourites.png) | ![Notes and Photos](docs/screenshots/notes-photos.png) | ![Profile](docs/screenshots/profile-dark.png) |
+
+---
+
+## Setup & Running Locally
+
+### Prerequisites
+- Node.js 20+ and npm
+- Expo Go app on an Android/iOS device, or an Android Emulator / iOS Simulator
+
+### Installation & Commands
 
 ```bash
-npm run reset-project
+# 1. Clone the repository
+git clone https://github.com/Sachin-Silva/LUMORA.git
+cd LUMORA
+
+# 2. Install dependencies
+npm install
+
+# 3. Start the Expo development server
+npx expo start
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Scan the QR code with **Expo Go** (Android/iOS) or press `a` / `i` to open in an emulator/simulator.
 
-### Other setup steps
+### Demo Login Credentials (DummyJSON)
+- **Username:** `emilys`
+- **Password:** `emilyspass`
+*(You can also tap the "Tap to fill DummyJSON test account" card on the Login screen, or test full Registration validation before signing in.)*
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+### Verification Scripts
 
-## Learn more
+```bash
+npm run typecheck   # TypeScript strict check (tsc --noEmit)
+npm run lint        # ESLint check (expo lint)
+npm test            # Jest unit tests + RNTL component tests
+```
 
-To learn more about developing your project with Expo, look at the following resources:
+---
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## Architecture Overview
 
-## Join the community
+LUMORA uses a **feature-based folder structure** that keeps routing, API access, state management, persistence, validation, and UI strictly decoupled:
 
-Join our community of developers creating universal apps.
+```text
+src/
+├── app/                         # Thin Expo Router screens & navigators ONLY
+│   ├── _layout.tsx              # Redux Provider, hydration, Stack.Protected auth guard
+│   ├── (auth)/                  # Unauthenticated stack (login, register)
+│   ├── (tabs)/                  # Authenticated bottom tabs (index, favourites, profile)
+│   └── book/[id].tsx            # Typed book details route (receives workId only)
+├── features/
+│   ├── auth/                    # DummyJSON RTK Query API, authSlice, Zod schemas, SecureStore
+│   ├── books/                   # Open Library RTK Query API, mappers, Home & Details screens
+│   ├── favourites/              # favouritesSlice, AsyncStorage helpers, Reanimated heart, tab
+│   ├── notes/                   # Twist: notes.schema, media.service (FileSystem + ImagePicker), UI
+│   └── profile/                 # ProfileScreen (user card, reading stats, Dark Mode, logout)
+├── store/                       # Redux store, typed hooks, AsyncStorage persistence listener
+├── theme/                       # Centralized theme tokens (light/dark), themeSlice, useAppTheme
+├── navigation/                  # Typed route param definitions and navigation helpers
+└── components/                  # Shared UI primitives (Button, Input, StateView, ScreenContainer)
+```
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+---
+
+## State Management Choice
+
+I chose **Redux Toolkit with RTK Query** over Redux Thunks or Redux-Saga for async server state:
+
+1. **Zero-boilerplate caching & request lifecycle**: RTK Query automatically manages `isLoading`, `isFetching`, `isError`, `refetch`, request deduplication, and in-memory caching for Open Library subject feeds, search queries, and book details.
+2. **Clean separation of server state vs. client state**: Remote Open Library and DummyJSON calls stay inside `booksApi` and `authApi`, while local persistent domain state (`auth`, `favourites` + attached notes/photos, `theme`) lives in focused Toolkit slices.
+3. **Composable multi-endpoint hydration via `queryFn`**: Open Library's `/works/{id}.json` endpoint returns author keys rather than author names and serves ratings from a separate `/ratings.json` endpoint. RTK Query's custom `queryFn` lets `getBookDetails` fetch the work, resolve author names, and pull ratings in parallel under one cached query hook.
+4. **Automatic side-effect persistence**: Redux Toolkit's `createListenerMiddleware` watches all favourite and note mutations and writes the updated reading list to `AsyncStorage` (and cleans up deleted photo files) in one central place rather than scattering storage calls across UI components.
+
+---
+
+## Key Decisions
+
+1. **Copying picked/captured photos into `Paths.document` instead of storing raw picker URIs**: `expo-image-picker` returns temporary URIs in the OS cache directory, which Android and iOS can purge on app restart or memory pressure. In `src/features/notes/media.service.ts`, every selected or captured image is copied into a dedicated `lumora-photos/` folder inside `Paths.document` via Expo SDK 58's `File`/`Directory` API, and deleted when replaced, removed, or when the book is unfavourited.
+2. **Strict split between `expo-secure-store` and `AsyncStorage`**: Authentication tokens and session credentials are stored exclusively in `expo-secure-store` (backed by iOS Keychain and Android Keystore) in `src/features/auth/auth.storage.ts`. Non-sensitive application data (favourites, reading notes, photo paths, and dark mode preference) uses `AsyncStorage`. This preserves security best practices while remaining compatible with Expo Go and EAS builds.
+3. **ID-only Details route with independent multi-call fetch**: Navigating to `/book/[id]` passes only the Open Library Work ID (e.g., `OL82563W`) rather than serializing a book object through navigation params. `BookDetailsScreen` independently fetches full work details, author profiles, and community ratings via `useGetBookDetailsQuery(bookId)`, ensuring fresh data, full descriptions, and reliable behavior even if opened directly.
+4. **Decoupling the Twist feature via composition (`renderPersonalNotes`)**: Rather than tightly coupling `BookDetailsScreen` inside `features/books` to `features/notes`, `src/app/book/[id].tsx` composes `PersonalNoteSection` into `BookDetailsScreen` through a render prop. This keeps feature boundaries clean and makes both components independently testable with React Native Testing Library.
