@@ -27,3 +27,23 @@ jest.mock('@expo/vector-icons/Feather', () => {
     return React.createElement(Text, { testID: props.testID ?? `icon-${props.name}` }, props.name);
   };
 });
+
+jest.mock('react-native-reanimated', () => {
+  const React = require('react');
+  const { View } = require('react-native');
+  return {
+    __esModule: true,
+    default: {
+      View: (props) => React.createElement(View, props),
+    },
+    useSharedValue: (initial) => ({
+      value: initial,
+      set: (next) => {
+        return next;
+      },
+    }),
+    useAnimatedStyle: (fn) => fn(),
+    withSpring: (val) => val,
+    withSequence: (...vals) => vals[vals.length - 1],
+  };
+});
