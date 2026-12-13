@@ -51,10 +51,13 @@ export function HomeScreen() {
   const [selectedCategory, setSelectedCategory] = useState<BookCategory>(
     BOOK_CATEGORIES[0]
   );
+  const [offsetsByCategory, setOffsetsByCategory] = useState<Record<string, number>>({});
   const [searchInput, setSearchInput] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
   const [themeHovered, setThemeHovered] = useState(false);
+
+  const currentOffset = offsetsByCategory[selectedCategory.id] ?? 0;
 
   useEffect(() => {
     const trimmed = searchInput.trim();
@@ -69,7 +72,11 @@ export function HomeScreen() {
     searchInput.trim().length >= 2 && searchInput.trim() !== debouncedQuery;
 
   const subjectQuery = useGetBooksBySubjectQuery(
-    { subjectKey: selectedCategory.subjectKey, label: selectedCategory.label },
+    {
+      subjectKey: selectedCategory.subjectKey,
+      label: selectedCategory.label,
+      offset: currentOffset,
+    },
     { skip: isSearching }
   );
 
@@ -97,6 +104,19 @@ export function HomeScreen() {
 
   const handleToggleFavourite = (book: BookSummary) => {
     dispatch(toggleFavourite(book));
+  };
+
+  const handleRefreshDiscover = () => {
+    if (isSearching) {
+      void activeQuery.refetch();
+      return;
+    }
+    // Advance Open Library offset by 24 books on each refresh (cycling through 144 books per genre)
+    setOffsetsByCategory((prev) => {
+      const current = prev[selectedCategory.id] ?? 0;
+      const next = current + 24 >= 144 ? 0 : current + 24;
+      return { ...prev, [selectedCategory.id]: next };
+    });
   };
 
   const handleClearSearch = () => {
@@ -151,15 +171,43 @@ export function HomeScreen() {
           </Text>
         </View>
 
-        <View
-          style={[
-            styles.countBadge,
-            { backgroundColor: theme.colors.primarySoft },
-          ]}
-        >
-          <Text style={[theme.typography.micro, { color: theme.colors.primary }]}>
-            {allBooks.length} {allBooks.length === 1 ? 'book' : 'books'}
-          </Text>
+        <View style={styles.sectionRightGroup}>
+          {!isSearching ? (
+            <Pressable
+              onPress={handleRefreshDiscover}
+              accessibilityRole="button"
+              accessibilityLabel="Load fresh books"
+              style={({ pressed }) => [
+                styles.shuffleBtn,
+                {
+                  backgroundColor: theme.colors.surface,
+                  borderColor: theme.colors.border,
+                  opacity: pressed ? 0.8 : 1,
+                },
+              ]}
+            >
+              <Feather name="refresh-cw" size={13} color={theme.colors.primary} />
+              <Text
+                style={[
+                  theme.typography.micro,
+                  { color: theme.colors.primary, marginLeft: 5 },
+                ]}
+              >
+                New Picks
+              </Text>
+            </Pressable>
+          ) : null}
+
+          <View
+            style={[
+              styles.countBadge,
+              { backgroundColor: theme.colors.primarySoft },
+            ]}
+          >
+            <Text style={[theme.typography.micro, { color: theme.colors.primary }]}>
+              {allBooks.length} {allBooks.length === 1 ? 'book' : 'books'}
+            </Text>
+          </View>
         </View>
       </View>
     </View>
@@ -410,9 +458,7 @@ export function HomeScreen() {
             refreshControl={
               <RefreshControl
                 refreshing={isRefreshing}
-                onRefresh={() => {
-                  void activeQuery.refetch();
-                }}
+                onRefresh={handleRefreshDiscover}
                 tintColor={theme.colors.primary}
                 colors={[theme.colors.primary]}
               />
@@ -538,6 +584,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flex: 1,
     marginRight: 8,
+  },
+  sectionRightGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  shuffleBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 999,
+    borderWidth: 1,
   },
   countBadge: {
     paddingHorizontal: 10,

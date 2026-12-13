@@ -27,9 +27,10 @@ export const booksApi = createApi({
   endpoints: (builder) => ({
     getBooksBySubject: builder.query<
       BookSummary[],
-      { subjectKey: string; label: string }
+      { subjectKey: string; label: string; offset?: number }
     >({
-      query: ({ subjectKey }) => `/subjects/${encodeURIComponent(subjectKey)}.json?limit=24`,
+      query: ({ subjectKey, offset = 0 }) =>
+        `/subjects/${encodeURIComponent(subjectKey)}.json?limit=24&offset=${offset}`,
       transformResponse: (
         response: OpenLibrarySubjectResponse,
         _meta,
@@ -46,7 +47,9 @@ export const booksApi = createApi({
         }
         return results;
       },
-      providesTags: (_result, _error, arg) => [{ type: 'BookList', id: arg.subjectKey }],
+      providesTags: (_result, _error, arg) => [
+        { type: 'BookList', id: `${arg.subjectKey}:${arg.offset ?? 0}` },
+      ],
     }),
 
     searchBooks: builder.query<BookSummary[], string>({
