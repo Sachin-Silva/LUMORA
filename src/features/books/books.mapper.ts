@@ -30,7 +30,7 @@ export function buildCoverUrl(
  * Open Library work descriptions can be either a plain string or `{ value: string }`.
  */
 export function normalizeDescription(
-  raw?: string | { value?: string } | null
+  raw?: string | { type?: string; value?: string } | null
 ): string | null {
   if (!raw) {
     return null;
