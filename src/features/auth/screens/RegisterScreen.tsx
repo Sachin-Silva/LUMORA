@@ -193,74 +193,75 @@ export function RegisterScreen() {
         edges={isDesktop ? [] : ['top', 'bottom']}
         style={[styles.inner, { paddingHorizontal: theme.spacing.lg }]}
       >
-        {/* Compact Top Header: Back + Title + Emblem + Light/Dark Switch */}
-        <FadeInView offsetY={8} style={styles.topHeaderRow}>
-          <Pressable
-            onPress={() => router.back()}
-            onHoverIn={() => setBackHovered(true)}
-            onHoverOut={() => setBackHovered(false)}
-            accessibilityRole="button"
-            accessibilityLabel="Back to login"
-            style={[
-              styles.iconActionBtn,
-              theme.shadows.subtle,
-              {
-                backgroundColor: backHovered
-                  ? theme.colors.primarySoft
-                  : theme.colors.surface,
-                borderColor: backHovered
-                  ? theme.colors.primary
-                  : theme.colors.border,
-              },
-            ]}
-          >
-            <Feather name="arrow-left" size={18} color={theme.colors.text} />
-          </Pressable>
+        {/* Compact Top Header: Back + Centered Logo on Top + Light/Dark Switch */}
+        <FadeInView offsetY={8} style={styles.topSection}>
+          <View style={styles.topHeaderRow}>
+            <Pressable
+              onPress={() => router.back()}
+              onHoverIn={() => setBackHovered(true)}
+              onHoverOut={() => setBackHovered(false)}
+              accessibilityRole="button"
+              accessibilityLabel="Back to login"
+              style={[
+                styles.iconActionBtn,
+                theme.shadows.subtle,
+                {
+                  backgroundColor: backHovered
+                    ? theme.colors.primarySoft
+                    : theme.colors.surface,
+                  borderColor: backHovered
+                    ? theme.colors.primary
+                    : theme.colors.border,
+                },
+              ]}
+            >
+              <Feather name="arrow-left" size={18} color={theme.colors.text} />
+            </Pressable>
 
-          <View style={styles.titleCenterGroup}>
-            <LumoraHeroArt size={44} isDark={theme.isDark} />
-            <View style={{ marginLeft: 8 }}>
-              <Text style={[styles.headerTitle, { color: theme.colors.text }]}>
-                Create Account
-              </Text>
-              <Text
-                style={[
-                  theme.typography.caption,
-                  { color: theme.colors.textSecondary },
-                ]}
-              >
-                Start your reading journey
-              </Text>
-            </View>
+            <LumoraHeroArt size={64} isDark={theme.isDark} />
+
+            <Pressable
+              onPress={handleToggleTheme}
+              onHoverIn={() => setThemeBtnHovered(true)}
+              onHoverOut={() => setThemeBtnHovered(false)}
+              accessibilityRole="button"
+              accessibilityLabel={
+                theme.isDark ? 'Switch to light mode' : 'Switch to dark mode'
+              }
+              style={[
+                styles.iconActionBtn,
+                theme.shadows.subtle,
+                {
+                  backgroundColor: themeBtnHovered
+                    ? theme.colors.primarySoft
+                    : theme.colors.surface,
+                  borderColor: themeBtnHovered
+                    ? theme.colors.primary
+                    : theme.colors.border,
+                },
+              ]}
+            >
+              <Feather
+                name={theme.isDark ? 'sun' : 'moon'}
+                size={18}
+                color={theme.colors.primary}
+              />
+            </Pressable>
           </View>
 
-          <Pressable
-            onPress={handleToggleTheme}
-            onHoverIn={() => setThemeBtnHovered(true)}
-            onHoverOut={() => setThemeBtnHovered(false)}
-            accessibilityRole="button"
-            accessibilityLabel={
-              theme.isDark ? 'Switch to light mode' : 'Switch to dark mode'
-            }
-            style={[
-              styles.iconActionBtn,
-              theme.shadows.subtle,
-              {
-                backgroundColor: themeBtnHovered
-                  ? theme.colors.primarySoft
-                  : theme.colors.surface,
-                borderColor: themeBtnHovered
-                  ? theme.colors.primary
-                  : theme.colors.border,
-              },
-            ]}
-          >
-            <Feather
-              name={theme.isDark ? 'sun' : 'moon'}
-              size={18}
-              color={theme.colors.primary}
-            />
-          </Pressable>
+          <View style={styles.titleBlock}>
+            <Text style={[styles.headerTitle, { color: theme.colors.text }]}>
+              Create Account
+            </Text>
+            <Text
+              style={[
+                theme.typography.caption,
+                { color: theme.colors.textSecondary, marginTop: 2 },
+              ]}
+            >
+              Start your reading journey
+            </Text>
+          </View>
         </FadeInView>
 
         {/* Compact Elevated White Form Card — fits cleanly without scrolling */}
@@ -525,21 +526,22 @@ const styles = StyleSheet.create({
     paddingBottom: 16,
     gap: 14,
   },
+  topSection: {
+    alignItems: 'center',
+    gap: 4,
+  },
   topHeaderRow: {
+    width: '100%',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 8,
   },
-  titleCenterGroup: {
-    flex: 1,
-    flexDirection: 'row',
+  titleBlock: {
     alignItems: 'center',
-    justifyContent: 'center',
   },
   headerTitle: {
-    fontSize: 21,
-    lineHeight: 25,
+    fontSize: 23,
+    lineHeight: 28,
     fontWeight: '800',
     letterSpacing: -0.4,
   },
